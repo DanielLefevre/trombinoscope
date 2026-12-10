@@ -62,7 +62,8 @@ export async function accueil() {
   return {
     titre: "Trombino",
     actionHaut: h("a", { class: "btn-rond", href: "#/confidentialite", "aria-label": "Confidentialité" }, "🔒"),
-    contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste),
+    contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste,
+      h("a", { class: "lien-bas", href: "#/confidentialite" }, `🔒 Confidentialité et données · ${pluriel(eleves.length, "élève")}`)),
     barre: [
       boutonChoisirPdf("Importer", "btn"),
       h("button", { type: "button", class: "btn principal", disabled: !global.aReviser, onclick: () => aller("#/seance/tout") }, "Tout réviser"),

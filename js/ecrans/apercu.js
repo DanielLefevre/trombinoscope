@@ -22,7 +22,17 @@ export async function ecranApercu() {
     const sansClasse = lisibles.find((b) => !b.classe.trim() && b.eleves.some((e) => !e.retire));
     if (sansClasse) { toast(`Indiquez le nom de la classe (${sansClasse.fichier})`); return; }
     bouton.disabled = true;
-    const bilan = await enregistrerImport(lisibles);
+    let bilan;
+    try {
+      bilan = await enregistrerImport(lisibles);
+    } catch (e) {
+      console.error(e);
+      bouton.disabled = false;
+      toast(e?.name === "QuotaExceededError"
+        ? "Espace insuffisant sur l'iPhone : libérez de la place puis réessayez."
+        : "L'enregistrement a échoué. Réessayez.");
+      return;
+    }
     importEnCours.brouillons = null;
     document.removeEventListener("apercu-change", majBouton);
     const morceaux = [pluriel(bilan.classes, "classe enregistrée", "classes enregistrées")];

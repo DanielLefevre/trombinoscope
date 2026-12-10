@@ -20,6 +20,18 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
 3. Ouvrir Trombino **depuis l'icône**. Les quatre vérifications doivent passer à ✅. Rouvrez l'app une fois si « Stockage local durable » n'est pas encore coché.
 4. Test : activer le **mode avion**, fermer l'app puis la rouvrir. Elle doit s'ouvrir normalement.
 
+## Mode d'emploi
+
+- **Importer** : sur l'accueil, touchez « Importer » et choisissez un ou plusieurs PDF d'École Directe (un par classe). Vérifiez l'aperçu : corrigez la classe, le professeur ou un nom ; ✕ retire une case. Puis touchez « Enregistrer ».
+- **Réimporter une classe** : les élèves reconnus gardent leur progression, les nouveaux sont ajoutés, personne n'est supprimé.
+- **Réviser** : « Tout réviser » (toutes les classes mélangées) ou « Réviser » dans une classe. Chaque séance contient les élèves à revoir et 5 nouveaux. Touchez la photo pour voir le nom, puis répondez :
+  - 😰 Raté : l'élève revient 3 à 5 cartes plus loin (🔄) ;
+  - 😐 Difficile, 🙂 Bien, 😎 Facile : chaque bouton indique dans combien de temps l'élève reviendra.
+  
+  « ↶ » annule la dernière réponse. La séance se termine quand chaque élève a obtenu au moins « Difficile ».
+- **Corriger ou supprimer** : touchez une classe, puis un élève. « Modifier » permet de renommer la classe, de remettre sa progression à zéro ou de la supprimer.
+- **Attention** : supprimer l'icône Trombino de l'écran d'accueil efface toutes les données.
+
 ## Mises à jour
 
 Quand une nouvelle version est publiée, un bandeau bleu « Nouvelle version disponible » apparaît. Il suffit de toucher **Mettre à jour**. Vos données sont conservées.
@@ -34,6 +46,19 @@ Quand une nouvelle version est publiée, un bandeau bleu « Nouvelle version dis
 | `demo/` | Faux trombinoscopes de test |
 | `vendor/` | pdf.js (lecture des PDF) et Tesseract (OCR) avec le dictionnaire français, intégrés : rien n'est téléchargé ailleurs |
 | `outils/` | Scripts qui génèrent les faux trombinoscopes et les icônes |
-| `tests/` | Tests automatiques : `node tests/sm2.test.mjs` ; puis `node tests/serveur.js 8766` et `node tests/parcours-import.js`, `node tests/parcours-seance.js` |
+| `tests/` | Tests automatiques (voir ci-dessous) |
+
+## Tests
+
+```
+node tests/sm2.test.mjs                      # algorithme SM-2 et déroulement des séances
+node tests/audit-confidentialite.mjs         # relecture du code : aucun chemin d'envoi
+node tests/serveur.js 8766 &                 # serveur de test avec le verrou sur toutes les réponses
+node tests/serveur.js 8767 --sans-verrou &   # serveur simple, comme GitHub Pages
+node tests/parcours-import.js                # import, aperçu, fusion, OCR hors connexion
+node tests/parcours-seance.js                # séances, repassages, résultats
+node tests/verrou.js http://localhost:8766   # tentatives réelles d'envoi : toutes bloquées
+node tests/verrou.js http://localhost:8767
+```
 
 Note : `vendor/tesseract/worker.min.js` contient une petite correction locale (signalée en tête du fichier) pour pouvoir fournir le dictionnaire directement, sans téléchargement.

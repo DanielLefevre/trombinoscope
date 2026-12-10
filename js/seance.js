@@ -62,3 +62,14 @@ export function repondre(s, cle, alea = Math.random) {
   }
   return maj;
 }
+
+// Annulation de la dernière réponse (bouton ↶) : on garde une copie de l'état avant chaque réponse.
+export function instantane(s) {
+  return {
+    file: [...s.file], cartes: new Map(s.cartes), reussis: new Set(s.reussis),
+    rates: new Set(s.rates), premieres: new Map(s.premieres),
+  };
+}
+export function restaurer(s, copie) {
+  Object.assign(s, copie);
+}

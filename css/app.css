@@ -251,3 +251,18 @@ h2 { font-size: 20px; margin: 0 0 8px; }
 .repartition { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
 .case-rep { display: flex; flex-direction: column; align-items: center; background: var(--fond); border-radius: 12px; padding: 8px 2px; }
 .case-rep strong { font-size: 20px; }
+
+/* Confort tactile (une main) */
+body { touch-action: manipulation; }                       /* pas de zoom au double toucher */
+button, .btn, .ligne, .tuile, .reponse, .zone-photo, label.btn { -webkit-user-select: none; user-select: none; }
+img { -webkit-touch-callout: none; -webkit-user-drag: none; } /* pas de menu « Enregistrer l'image » */
+.zone-bas > .btn.annuler { flex: 0 0 56px; font-size: 24px; padding: 0; }
+.lien-bas { display: block; text-align: center; margin: 24px 0 8px; color: var(--gris); text-decoration: none; font-size: 15px; padding: 12px; }
+.alerte { border-left: 4px solid var(--orange); }
+.alerte h2 { font-size: 17px; }
+.alerte p, .alerte li { font-size: 15px; }
+.alerte ul { padding-left: 20px; margin: 8px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

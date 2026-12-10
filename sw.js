@@ -18,10 +18,6 @@ const FICHIERS = [
   "js/sm2.js",
   "js/ui.js",
   "js/version.js",
-  "js/import/enregistrer.js",
-  "js/import/etat.js",
-  "js/import/lecture.js",
-  "js/import/ocr.js",
   "js/ecrans/accueil.js",
   "js/ecrans/apercu.js",
   "js/ecrans/classe.js",
@@ -30,6 +26,10 @@ const FICHIERS = [
   "js/ecrans/import.js",
   "js/ecrans/resultats.js",
   "js/ecrans/seance.js",
+  "js/import/enregistrer.js",
+  "js/import/etat.js",
+  "js/import/lecture.js",
+  "js/import/ocr.js",
   "icons/icone-180.png",
   "icons/icone-192.png",
   "icons/icone-512.png",
@@ -81,10 +81,15 @@ self.addEventListener("fetch", (e) => {
   e.respondWith((async () => {
     const enCache = await caches.match(req, { ignoreSearch: true });
     if (enCache) return enCache;
-    if (req.mode === "navigate") {
-      const accueil = await caches.match("index.html");
-      if (accueil) return accueil;
+    try {
+      return await fetch(req);
+    } catch (err) {
+      // Hors connexion : l'app s'ouvre quand même.
+      if (req.mode === "navigate") {
+        const accueil = await caches.match("index.html");
+        if (accueil) return accueil;
+      }
+      throw err;
     }
-    return fetch(req);
   })());
 });

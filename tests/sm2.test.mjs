@@ -1,6 +1,6 @@
 // Tests de l'algorithme et du déroulement des séances : node tests/sm2.test.mjs
 import { planifier, texteIntervalle } from "../js/sm2.js";
-import { creerSeance, repondre, carteCourante, enRepassage, estFinie } from "../js/seance.js";
+import { creerSeance, repondre, carteCourante, enRepassage, estFinie, instantane, restaurer } from "../js/seance.js";
 import { nouvelEleve } from "../js/modele.js";
 
 let echecs = 0;
@@ -54,6 +54,15 @@ ok(s.premieres.get(premiere) === "rate", "la première réponse est retenue pour
 const s2 = creerSeance(eleves.slice(5, 7), jour);
 repondre(s2, "rate"); repondre(s2, "rate"); repondre(s2, "bien"); repondre(s2, "bien");
 ok(estFinie(s2), "petite séance avec deux ratés : se termine");
+
+// Annuler la dernière réponse
+const s3 = creerSeance(eleves.slice(5, 9), jour);
+const avant = carteCourante(s3);
+const copie = instantane(s3);
+repondre(s3, "rate");
+restaurer(s3, copie);
+ok(carteCourante(s3).id === avant.id && !s3.rates.size && !s3.premieres.size && s3.file.length === 4, "↶ annuler : la séance revient exactement à l'état d'avant");
+ok(s3.cartes.get(avant.id).rep === avant.rep, "↶ annuler : la progression de l'élève est rétablie");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);

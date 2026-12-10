@@ -2,8 +2,8 @@
 import * as db from "../db.js";
 import { jourActuel, nomAffiche, pluriel } from "../modele.js";
 import { REPONSES, texteIntervalle } from "../sm2.js";
-import { creerSeance, carteCourante, enRepassage, estFinie, repondre, apercuReponse } from "../seance.js";
-import { h, photo, confirmer } from "../ui.js";
+import { creerSeance, carteCourante, enRepassage, estFinie, repondre, apercuReponse, instantane, restaurer } from "../seance.js";
+import { h, photo, confirmer, toast } from "../ui.js";
 import { aller } from "../routeur.js";
 
 // Remplace le contenu d'un élément en ignorant les éléments absents.
@@ -37,6 +37,7 @@ export async function ecranSeance(portee) {
   const zoneNom = h("div", { class: "zone-nom" });
   const bas = h("div", { class: "zone-bas" });
   let occupe = false;
+  const historique = []; // pour « ↶ Annuler » : état de la séance et de l'élève avant chaque réponse
 
   function terminer(fini) {
     dernierBilan = { portee, titre, retour, fini, total: s.total, reussis: s.reussis.size,
@@ -64,8 +65,9 @@ export async function ecranSeance(portee) {
       s.nouvelles.has(e.id) && !s.premieres.has(e.id) ? h("span", { class: "etiquette nouveau" }, "Nouveau") : null);
     remplir(zoneNom, h("p", { class: "indice" }, "Qui est-ce ?"));
     zonePhoto.disabled = false;
-    bas.replaceChildren(
+    remplir(bas,
       h("button", { type: "button", class: "btn", onclick: quitter }, "Terminer"),
+      historique.length ? h("button", { type: "button", class: "btn annuler", onclick: annuler, "aria-label": "Annuler la dernière réponse" }, "↶") : null,
       h("button", { type: "button", class: "btn principal", onclick: reveler }, "Afficher le nom"),
     );
   }
@@ -90,12 +92,34 @@ export async function ecranSeance(portee) {
   async function choisir(cle) {
     if (occupe) return;
     occupe = true;
+    const copie = { etat: instantane(s), eleve: carteCourante(s) };
     try {
       await db.enregistrerEleve(repondre(s, cle)); // enregistré tout de suite : rien n'est perdu si on quitte
+      historique.push(copie);
+      if (historique.length > 20) historique.shift();
+    } catch (e) {
+      console.error(e);
+      restaurer(s, copie.etat);
+      toast("Impossible d'enregistrer la réponse (espace de l'iPhone plein ?)");
+      return;
     } finally {
       occupe = false;
     }
     if (estFinie(s)) terminer(true); else afficherCarte();
+  }
+
+  async function annuler() {
+    const copie = historique.pop();
+    if (!copie || occupe) return;
+    occupe = true;
+    try {
+      await db.enregistrerEleve(copie.eleve); // l'élève retrouve sa progression d'avant
+      restaurer(s, copie.etat);
+      toast("Dernière réponse annulée");
+    } finally {
+      occupe = false;
+    }
+    afficherCarte();
   }
 
   zonePhoto.addEventListener("click", reveler);
