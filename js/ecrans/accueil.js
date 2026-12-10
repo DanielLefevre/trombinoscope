@@ -4,6 +4,7 @@ import { stats, trierClasses, pluriel, NOUVELLES_PAR_SEANCE } from "../modele.js
 import { h, photo, toast } from "../ui.js";
 import { chargerExemple } from "../exemple.js";
 import { aller } from "../routeur.js";
+import { boutonChoisirPdf } from "./import.js";
 
 export async function accueil() {
   const classes = trierClasses(await db.listeClasses());
@@ -13,7 +14,6 @@ export async function accueil() {
   const global = stats(eleves);
 
   const bientot = () => toast("La révision arrive à l'étape 3");
-  const importer = () => toast("L'import des PDF arrive à l'étape 2");
 
   if (!classes.length) {
     return {
@@ -23,7 +23,7 @@ export async function accueil() {
         h("section", { class: "carte vide" },
           h("p", { class: "grand" }, "📷"),
           h("h2", {}, "Aucune classe"),
-          h("p", {}, "Importez le trombinoscope PDF d'une classe pour commencer."),
+          h("p", {}, "Importez le trombinoscope PDF d'une classe (École Directe) pour commencer."),
           h("p", { class: "petit" }, "Pour essayer tout de suite, chargez une classe d'exemple fictive."),
           h("button", {
             type: "button", class: "btn",
@@ -31,7 +31,7 @@ export async function accueil() {
           }, "Charger la classe d'exemple"),
         ),
       ),
-      barre: [h("button", { type: "button", class: "btn principal", onclick: importer }, "Importer un PDF")],
+      barre: [boutonChoisirPdf("Importer des PDF")],
     };
   }
 
@@ -65,7 +65,7 @@ export async function accueil() {
     actionHaut: h("a", { class: "btn-rond", href: "#/confidentialite", "aria-label": "Confidentialité" }, "🔒"),
     contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste),
     barre: [
-      h("button", { type: "button", class: "btn", onclick: importer }, "Importer"),
+      boutonChoisirPdf("Importer", "btn"),
       h("button", { type: "button", class: "btn principal", disabled: !global.aReviser, onclick: bientot }, "Tout réviser"),
     ],
   };

@@ -44,9 +44,14 @@ export function separerNom(texte) {
   return { nom: nom.join(" "), prenom: prenom.join(" ") };
 }
 
-// Clé de comparaison pour reconnaître un même élève (sans accents ni majuscules).
+// Clé de comparaison pour reconnaître un même élève : sans accents, sans majuscules,
+// et quel que soit l'ordre des mots (« DUPONT Marie » = « Marie Dupont »).
+const sansAccents = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const cleNom = (e) =>
-  `${e.nom} ${e.prenom}`.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+  sansAccents(`${e.nom} ${e.prenom}`).replace(/[^a-z]+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
+
+// « 4A », « 4 A », « 4a » désignent la même classe.
+export const cleClasse = (nom) => sansAccents(nom || "").replace(/[^a-z0-9]+/g, "");
 
 export const estDu = (e, jour = jourActuel()) => e.vu && e.due != null && e.due <= jour;
 export const estMaitrise = (e) => e.vu && e.ivl >= 21;

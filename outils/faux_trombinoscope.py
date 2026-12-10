@@ -78,57 +78,115 @@ def cases(W, H):
             yield gx + c * cw, gy + (ROWS - 1 - r) * ch, cw, ch
 
 def titre(classe, prof):
-    return f"Trombinoscope — Classe {classe} — Professeur principal : {prof}"
+    # Format École Directe : « Classe : 4A_Mme NOM »
+    return f"Classe : {classe}_{prof}"
 
-def pdf_texte(chemin, classe, prof, liste, rng):
+TAILLE_NOM = 7.5
+
+def lignes_nom(texte, largeur_max):
+    """Une ligne, ou deux si le nom est trop long pour la case (comme École Directe)."""
+    if pdfmetrics.stringWidth(texte, "DV", TAILLE_NOM) <= largeur_max:
+        return [texte]
+    mots = texte.split()
+    meilleur = None
+    for i in range(1, len(mots)):
+        a, b = " ".join(mots[:i]), " ".join(mots[i:])
+        w = max(pdfmetrics.stringWidth(a, "DV", TAILLE_NOM), pdfmetrics.stringWidth(b, "DV", TAILLE_NOM))
+        if meilleur is None or w < meilleur[0]:
+            meilleur = (w, [a, b])
+    return meilleur[1] if meilleur else [texte]
+
+def pages(liste):
+    par_page = COLS * ROWS
+    return [liste[i:i + par_page] for i in range(0, len(liste), par_page)]
+
+def disposition(nb_pages, deux_par_feuille):
+    """Renvoie la taille de la feuille et, pour chaque page du trombinoscope : (feuille, décalage x, échelle)."""
+    W, H = A4
+    if not deux_par_feuille:
+        return (W, H), [(i, 0, 1) for i in range(nb_pages)]
+    k = (H / 2) / W  # deux pages A4 portrait côte à côte sur une feuille A4 paysage
+    oy = (W - H * k) / 2
+    return (H, W), [(i // 2, (i % 2) * H / 2, k, oy) for i in range(nb_pages)]
+
+def pdf_texte(chemin, classe, prof, liste, rng, deux_par_feuille=False):
     """PDF « normal » : photos en images + noms en vrai texte."""
     W, H = A4
-    c = canvas.Canvas(chemin, pagesize=A4)
+    pp = pages(liste)
+    taille, places = disposition(len(pp), deux_par_feuille)
+    c = canvas.Canvas(chemin, pagesize=taille)
     c.setTitle(f"Faux trombinoscope {classe}")
-    par_page = COLS * ROWS
-    for p in range(0, len(liste), par_page):
-        if p == 0:
+    feuille_courante = 0
+    for n, (eleves_page, place) in enumerate(zip(pp, places)):
+        feuille, ox, k = place[:3]
+        oy = place[3] if len(place) > 3 else 0
+        if feuille != feuille_courante:
+            c.showPage(); feuille_courante = feuille
+        c.saveState(); c.translate(ox, oy); c.scale(k, k)
+        if n == 0:
             c.setFont("DVB", 13)
             c.drawCentredString(W / 2, H - H * M_TOP / 2 - 4, titre(classe, prof))
-        for (x, y, cw, ch), (nom, pre) in zip(cases(W, H), liste[p:p + par_page]):
-            pw = cw * 0.62; ph = pw * 4 / 3
+        for (x, y, cw, ch), (nom, pre) in zip(cases(W, H), eleves_page):
+            pw = cw * 0.55; ph = pw * 4 / 3
             buf = io.BytesIO(); visage(rng).save(buf, "JPEG", quality=85); buf.seek(0)
             c.drawImage(ImageReader(buf), x + (cw - pw) / 2, y + ch - ph - 4, pw, ph)
-            c.setFont("DV", 7.5)
-            c.drawCentredString(x + cw / 2, y + ch - ph - 14, f"{nom} {pre}")
+            c.setFont("DV", TAILLE_NOM)
+            for i, l in enumerate(lignes_nom(f"{nom} {pre}", cw * 0.94)):
+                c.drawCentredString(x + cw / 2, y + ch - ph - 14 - i * 9, l)
         c.setFont("DV", 7)
-        c.drawCentredString(W / 2, H * M_BOTTOM / 2, f"DOCUMENT FICTIF — page {p // par_page + 1}")
-        c.showPage()
+        c.drawCentredString(W / 2, H * M_BOTTOM / 2, f"DOCUMENT FICTIF — page {n + 1}")
+        c.restoreState()
+    c.showPage()
     c.save()
 
-def pdf_scanne(chemin, classe, prof, liste, rng, dpi=150):
-    """PDF « scanné » : chaque page est une seule image, sans texte (pour tester l'OCR)."""
+def pdf_scanne(chemin, classe, prof, liste, rng, dpi=150, deux_par_feuille=False):
+    """PDF « scanné » : chaque feuille est une seule image, sans texte (pour tester l'OCR)."""
     W, H = A4
-    k = dpi / 72
-    c = canvas.Canvas(chemin, pagesize=A4)
-    par_page = COLS * ROWS
-    f_t = ImageFont.truetype(FONT_B, int(13 * k)); f_n = ImageFont.truetype(FONT, int(7.5 * k))
-    for p in range(0, len(liste), par_page):
-        im = Image.new("RGB", (int(W * k), int(H * k)), "white"); d = ImageDraw.Draw(im)
-        if p == 0:
-            d.text((W * k / 2, H * M_TOP / 2 * k), titre(classe, prof), font=f_t, fill="black", anchor="mm")
-        for (x, y, cw, ch), (nom, pre) in zip(cases(W, H), liste[p:p + par_page]):
-            pw = cw * 0.62; ph = pw * 4 / 3
-            top = (H - (y + ch)) + 4  # repère image : origine en haut
-            v = visage(rng).resize((int(pw * k), int(ph * k)))
-            im.paste(v, (int((x + (cw - pw) / 2) * k), int(top * k)))
-            d.text(((x + cw / 2) * k, (top + ph + 10) * k), f"{nom} {pre}", font=f_n, fill="black", anchor="mm")
-        d.text((W * k / 2, (H - H * M_BOTTOM / 2) * k), f"DOCUMENT FICTIF — page {p // par_page + 1}",
-               font=ImageFont.truetype(FONT, int(7 * k)), fill="black", anchor="mm")
-        buf = io.BytesIO(); im.save(buf, "JPEG", quality=80); buf.seek(0)
-        c.drawImage(ImageReader(buf), 0, 0, W, H); c.showPage()
+    pp = pages(liste)
+    (FW, FH), places = disposition(len(pp), deux_par_feuille)
+    px = dpi / 72
+    c = canvas.Canvas(chemin, pagesize=(FW, FH))
+    feuilles = {}
+    for n, (eleves_page, place) in enumerate(zip(pp, places)):
+        feuille, ox, k = place[:3]
+        oy = place[3] if len(place) > 3 else 0
+        if feuille not in feuilles:
+            feuilles[feuille] = Image.new("RGB", (int(FW * px), int(FH * px)), "white")
+        im = feuilles[feuille]; d = ImageDraw.Draw(im)
+        s = px * k  # pixels par point de la page d'origine
+        X = lambda x: ox * px + x * s
+        Y = lambda y: (FH - oy - H * k) * px + y * s  # y mesuré depuis le haut de la page d'origine
+        f_n = ImageFont.truetype(FONT, max(6, int(TAILLE_NOM * s)))
+        if n == 0:
+            d.text((X(W / 2), Y(H * M_TOP / 2)), titre(classe, prof), font=ImageFont.truetype(FONT_B, int(13 * s)), fill="black", anchor="mm")
+        for (x, y, cw, ch), (nom, pre) in zip(cases(W, H), eleves_page):
+            pw = cw * 0.55; ph = pw * 4 / 3
+            top = (H - (y + ch)) + 4
+            v = visage(rng).resize((int(pw * s), int(ph * s)))
+            im.paste(v, (int(X(x + (cw - pw) / 2)), int(Y(top))))
+            for i, l in enumerate(lignes_nom(f"{nom} {pre}", cw * 0.94)):
+                d.text((X(x + cw / 2), Y(top + ph + 10 + i * 9)), l, font=f_n, fill="black", anchor="mm")
+        d.text((X(W / 2), Y(H - H * M_BOTTOM / 2)), f"DOCUMENT FICTIF — page {n + 1}",
+               font=ImageFont.truetype(FONT, max(6, int(7 * s))), fill="black", anchor="mm")
+    for f in sorted(feuilles):
+        buf = io.BytesIO(); feuilles[f].save(buf, "JPEG", quality=85); buf.seek(0)
+        c.drawImage(ImageReader(buf), 0, 0, FW, FH); c.showPage()
     c.save()
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
     rng = random.Random(2026)
-    pdf_texte(os.path.join(out, "faux-trombi-4B.pdf"), "4e B", "Mme LAMBERTIN", eleves(rng, 33), rng)
-    pdf_texte(os.path.join(out, "faux-trombi-3A.pdf"), "3e A", "M. CORBELLINI", eleves(rng, 27), rng)
-    pdf_scanne(os.path.join(out, "faux-trombi-5C-scanne.pdf"), "5e C", "Mme VERNOUILLET", eleves(rng, 24), rng)
+    l4b = eleves(rng, 33); l4b[4] = ("DE LA ROCHEFOUCAULD-VILLENEUVE", "Marie-Clémentine"); l4b[17] = ("SAINT-LUBIN DES AUBRAIS", "Jean-Baptiste")
+    pdf_texte(os.path.join(out, "faux-trombi-4B.pdf"), "4B", "Mme LAMBERTIN", l4b, rng)
+    attendu = {"faux-trombi-4B.pdf": {"classe": "4B", "prof": "Mme LAMBERTIN", "noms": [f"{n} {p}" for n, p in l4b]}}
+    l3a = eleves(rng, 27); l3a[8] = ("LE GOFF-KERHERVÉ", "Anne-Sophie")
+    pdf_texte(os.path.join(out, "faux-trombi-3A.pdf"), "3A", "M. CORBELLINI", l3a, rng)
+    l5c = eleves(rng, 34)
+    pdf_scanne(os.path.join(out, "faux-trombi-5C-scanne.pdf"), "5C", "Mme VERNOUILLET", l5c, rng, dpi=200)
+    attendu["faux-trombi-3A.pdf"] = {"classe": "3A", "prof": "M. CORBELLINI", "noms": [f"{n} {p}" for n, p in l3a]}
+    attendu["faux-trombi-5C-scanne.pdf"] = {"classe": "5C", "prof": "Mme VERNOUILLET", "noms": [f"{n} {p}" for n, p in l5c]}
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "attendu.json"), "w") as f:
+        json.dump(attendu, f, ensure_ascii=False, indent=1)
     print("OK")

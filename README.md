@@ -10,7 +10,7 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
 - **Double verrou** contre tout envoi :
   1. la règle de sécurité de `index.html` (`connect-src 'none'`) interdit à la page toute requête réseau ;
   2. le service worker (`sw.js`) refuse toute requête vers un autre site et toute requête qui envoie des données.
-- Aucune bibliothèque chargée depuis un autre site, aucune statistique, aucune publicité.
+- Aucune bibliothèque chargée depuis un autre site, aucune statistique, aucune publicité. La lecture des PDF et l'OCR tournent dans l'iPhone, même en mode avion.
 - Sauvegarde iCloud : une app web ne peut pas s'en exclure elle-même. Deux possibilités pour l'empêcher : désactiver la sauvegarde iCloud de l'iPhone, ou activer la **protection avancée des données** (Réglages → [votre nom] → iCloud), qui chiffre la sauvegarde de bout en bout.
 
 ## Installer sur l'iPhone
@@ -32,4 +32,8 @@ Quand une nouvelle version est publiée, un bandeau bleu « Nouvelle version dis
 | `sw.js` | Fonctionnement hors connexion et second verrou |
 | `manifest.webmanifest`, `icons/` | Icône et nom sur l'écran d'accueil |
 | `demo/` | Faux trombinoscopes de test |
+| `vendor/` | pdf.js (lecture des PDF) et Tesseract (OCR) avec le dictionnaire français, intégrés : rien n'est téléchargé ailleurs |
 | `outils/` | Scripts qui génèrent les faux trombinoscopes et les icônes |
+| `tests/` | Tests automatiques (`node tests/serveur.js 8766`, puis `node tests/parcours-import.js`) |
+
+Note : `vendor/tesseract/worker.min.js` contient une petite correction locale (signalée en tête du fichier) pour pouvoir fournir le dictionnaire directement, sans téléchargement.

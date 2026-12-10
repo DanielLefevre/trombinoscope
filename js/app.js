@@ -4,12 +4,16 @@ import { accueil } from "./ecrans/accueil.js";
 import { ecranClasse } from "./ecrans/classe.js";
 import { ecranEleve } from "./ecrans/eleve.js";
 import { confidentialite } from "./ecrans/confidentialite.js";
+import { ecranImport } from "./ecrans/import.js";
+import { ecranApercu } from "./ecrans/apercu.js";
 
 demarrer([
   [/^#\/?$/, accueil],
   [/^#\/classe\/([\w-]+)$/, ecranClasse],
   [/^#\/eleve\/([\w-]+)$/, ecranEleve],
   [/^#\/confidentialite$/, confidentialite],
+  [/^#\/import$/, ecranImport],
+  [/^#\/apercu$/, ecranApercu],
 ]);
 
 // Demande à l'iPhone de ne jamais effacer les données de lui-même.
