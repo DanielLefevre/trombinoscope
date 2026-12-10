@@ -75,7 +75,8 @@ const URL0 = "http://localhost:8766/";
   ok(ecritures.length > 0 && ecritures.every((t) => t === "ArrayBuffer"), `séance : ${ecritures.length} écritures, photo toujours conservée au bon format (${[...new Set(ecritures)]})`);
 
   // 3. Panne d'écriture simulée : message honnête et sortie possible.
-  await p.evaluate(async () => { const db = await import("/js/db.js"); const m = await import("/js/modele.js"); await db.modifierEleves((await db.tousEleves()).map((e) => [e.id, m.PROGRESSION_ZERO])); });
+  await p.evaluate(async () => { const db = await import("/js/db.js"); const m = await import("/js/modele.js"); await db.modifierEleves((await db.tousEleves()).map((e) => [e.id, m.PROGRESSION_ZERO]));
+    await db.ecrireReglage("nouveauxParJour", 11); }); // 6 nouveaux déjà vus aujourd'hui → 5 places
   await p.goto(URL0 + "#/"); await p.waitForTimeout(400);
   await p.click("text=Tout réviser"); await p.waitForTimeout(400);
   await p.evaluate(() => { window.__panne = 1; });
@@ -97,7 +98,7 @@ const URL0 = "http://localhost:8766/";
 
   // 4. Élèves sans photo : aperçu de l'import.
   await p.goto(URL0 + "#/"); await p.waitForTimeout(400);
-  await p.setInputFiles("input[type=file]", [D + "faux-trombi-3A.pdf"]);
+  await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-3A.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 60000 }); await p.waitForTimeout(600);
   ok(await p.isVisible("text=Retirer les 4 élèves sans photo"), "aperçu : 4 élèves sans photo repérés (3 silhouettes + 1 case vide)");
   ok((await p.$$("text=Photo absente ?")).length === 4, "aperçu : étiquette « Photo absente ? » sur ces 4 élèves");

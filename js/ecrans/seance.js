@@ -5,6 +5,7 @@ import { REPONSES, texteIntervalle } from "../sm2.js";
 import { creerSeance, carteCourante, enRepassage, estFinie, repondre, apercuReponse, instantane, restaurer, retirerCarte } from "../seance.js";
 import { h, photo, confirmer, toast, feuille } from "../ui.js";
 import { aller } from "../routeur.js";
+import { quotasDuJour } from "../reglages.js";
 
 // Remplace le contenu d'un élément en ignorant les éléments absents.
 const remplir = (el, ...enfants) => el.replaceChildren(...enfants.filter((x) => x != null && x !== false));
@@ -17,7 +18,9 @@ export async function ecranSeance(portee) {
   const classes = new Map((await db.listeClasses()).map((c) => [c.id, c]));
   if (!tout && !classes.has(portee)) { aller("#/"); return null; }
   const eleves = tout ? await db.tousEleves() : await db.elevesDeClasse(portee);
-  const s = creerSeance(eleves, jourActuel());
+  const jour = jourActuel();
+  const quotas = await quotasDuJour(jour);
+  const s = creerSeance(eleves, jour, { nouvelles: quotas.nouveaux, revisions: quotas.revisions });
   const titre = tout ? "Toutes les classes" : classes.get(portee).nom;
   const retour = tout ? "#/" : `#/classe/${portee}`;
 
@@ -25,7 +28,9 @@ export async function ecranSeance(portee) {
     return {
       titre: "Séance", sousTitre: titre,
       contenu: h("section", { class: "carte vide" }, h("p", { class: "grand" }, "🎉"), h("h2", {}, "Rien à réviser aujourd'hui"),
-        h("p", {}, "Revenez demain !")),
+        h("p", {}, "Revenez demain !"),
+        h("p", { class: "petit" }, `Limites du jour : ${quotas.reglages.nouveauxParJour} nouveaux, ${quotas.reglages.revisionsParJour} révisions`,
+          h("br"), h("a", { href: "#/reglages" }, "Modifier dans ⚙️ Réglages"))),
       barre: [h("a", { class: "btn principal", href: retour }, "Retour")],
     };
   }
@@ -124,8 +129,14 @@ export async function ecranSeance(portee) {
     const copie = { etat: instantane(s), eleve: carteCourante(s) };
     try {
       // Seule la progression est enregistrée (jamais la photo) ; tout de suite, pour ne rien perdre si on quitte.
+      const id = copie.eleve.id;
+      const premiere = !s.premieres.has(id);
       const maj = repondre(s, cle);
-      await db.modifierEleve(maj.id, progression(maj));
+      // Progression + ligne du journal (pour les statistiques), en une seule opération.
+      copie.numero = await db.enregistrerReponse(id, progression(maj), {
+        eleveId: id, classeId: maj.classeId, jour: s.jour, quand: Date.now(), reponse: cle,
+        premiere, nouveau: s.nouvelles.has(id), ivlAvant: copie.eleve.ivl, ivlApres: maj.ivl,
+      });
       historique.push(copie);
       if (historique.length > 20) historique.shift();
     } catch (e) {
@@ -146,7 +157,8 @@ export async function ecranSeance(portee) {
     if (!copie || occupe) return;
     occupe = true;
     try {
-      await db.modifierEleve(copie.eleve.id, progression(copie.eleve)); // l'élève retrouve sa progression d'avant
+      // L'élève retrouve sa progression d'avant ; la ligne du journal est effacée.
+      await db.annulerReponse(copie.eleve.id, progression(copie.eleve), copie.numero);
       restaurer(s, copie.etat);
       toast("Dernière réponse annulée");
     } catch (e) {

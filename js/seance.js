@@ -1,11 +1,12 @@
 // Déroulement d'une séance de révision (sans interface : testable à part).
 //
-// - Cartes de la séance : celles à revoir aujourd'hui + 5 nouvelles, dans un ordre mélangé.
+// - Cartes de la séance : celles à revoir aujourd'hui (les plus en retard d'abord, dans la limite
+//   de révisions du jour) + des nouvelles (dans la limite du jour), dans un ordre mélangé.
 // - « Raté » : la carte revient 3 à 5 cartes plus loin (repassage 🔄).
 // - Une carte quitte la séance dès qu'elle obtient au moins « Difficile ».
 // - La séance se termine quand toutes les cartes l'ont quittée.
 
-import { estDu, NOUVELLES_PAR_SEANCE } from "./modele.js";
+import { estDu } from "./modele.js";
 import { planifier } from "./sm2.js";
 
 export function melanger(liste, alea = Math.random) {
@@ -17,8 +18,10 @@ export function melanger(liste, alea = Math.random) {
   return t;
 }
 
-export function creerSeance(eleves, jour, { nouvelles = NOUVELLES_PAR_SEANCE, alea = Math.random } = {}) {
-  const dus = eleves.filter((e) => estDu(e, jour));
+export function creerSeance(eleves, jour, { nouvelles = Infinity, revisions = Infinity, alea = Math.random } = {}) {
+  const dus = melanger(eleves.filter((e) => estDu(e, jour)), alea)
+    .sort((a, b) => a.due - b.due)
+    .slice(0, revisions);
   const nouveaux = melanger(eleves.filter((e) => !e.vu), alea).slice(0, nouvelles);
   const cartes = melanger([...dus, ...nouveaux], alea);
   return {

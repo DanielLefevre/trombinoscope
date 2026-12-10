@@ -19,7 +19,7 @@ const URL0 = "http://localhost:8766/";
   const texte = async () => (await p.textContent("#app")).replace(/\s+/g, " ");
 
   await p.goto(URL0); await p.waitForTimeout(1500);
-  await p.setInputFiles("input[type=file]", [D + "faux-trombi-4B.pdf", D + "faux-trombi-3A.pdf", D + "faux-trombi-5C-scanne.pdf"]);
+  await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-4B.pdf", D + "faux-trombi-3A.pdf", D + "faux-trombi-5C-scanne.pdf"]);
   await p.waitForTimeout(400);
   await p.screenshot({ path: S + "s2-lecture.png" });
   await p.waitForURL(/#\/apercu/, { timeout: 120000 });
@@ -57,7 +57,7 @@ const URL0 = "http://localhost:8766/";
     }
   });
   await p.goto(URL0 + "#/"); await p.waitForTimeout(500);
-  await p.setInputFiles("input[type=file]", [D + "faux-trombi-4B.pdf"]);
+  await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-4B.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 60000 }); await p.waitForTimeout(500);
   ok(await p.isVisible("text=4B existe déjà"), "l'aperçu signale la classe existante");
   await p.screenshot({ path: S + "s2-fusion.png" });
@@ -76,7 +76,7 @@ const URL0 = "http://localhost:8766/";
   // Hors connexion : import d'un PDF scanné (OCR).
   await ctx.setOffline(true);
   await p.goto(URL0 + "#/"); await p.waitForTimeout(800);
-  await p.setInputFiles("input[type=file]", [D + "faux-trombi-5C-scanne.pdf"]);
+  await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-5C-scanne.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 120000 }); await p.waitForTimeout(400);
   ok((await p.$$(".tuile-apercu")).length === 34, "import scanné (OCR) HORS CONNEXION : 34 élèves");
   await ctx.setOffline(false);

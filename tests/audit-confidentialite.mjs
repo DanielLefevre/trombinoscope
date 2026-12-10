@@ -35,14 +35,17 @@ ok(/url\.origin !== self\.location\.origin \|\| req\.method !== "GET"/.test(sw) 
 
 // 3. Notre code : aucune fonction d'envoi
 const notreCode = [...parcourir("js"), "sw.js"];
-const interdits = /\b(XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|navigator\.share|window\.open|importScripts\s*\(\s*["'`]https?:)/;
+const interdits = /\b(XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|window\.open|importScripts\s*\(\s*["'`]https?:)/;
 const problemes = [];
 for (const f of notreCode) {
   const t = lire(f);
   if (interdits.test(t)) problemes.push(`${f} : fonction d'envoi`);
+  // Seule exception : la sauvegarde, qui confie un fichier à la fenêtre de partage d'iOS à la demande de l'utilisateur.
+  if (/navigator\.share\b/.test(t) && !f.endsWith("js/sauvegarde.js")) problemes.push(`${f} : navigator.share hors de la sauvegarde`);
   const fetchs = [...t.matchAll(/\bfetch\(([^)]*)\)/g)].map((m) => m[1]);
   for (const a of fetchs) if (!(a.startsWith('"https://verification.invalid/"') || a === "req")) problemes.push(`${f} : fetch(${a})`);
-  const adresses = [...t.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0]).filter((u) => u !== "https://verification.invalid/");
+  const adresses = [...t.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0]).filter((u) => u !== "https://verification.invalid/"
+    && u !== "http://www.w3.org/2000/svg"); // identifiant du format SVG (jamais contacté)
   for (const u of adresses) problemes.push(`${f} : adresse ${u}`);
 }
 ok(!problemes.length, `${notreCode.length} fichiers de l'app relus : aucune fonction d'envoi, aucune adresse extérieure` +

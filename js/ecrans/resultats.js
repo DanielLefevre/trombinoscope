@@ -4,6 +4,7 @@ import { jourActuel, stats, estDu, nomAffiche, pluriel } from "../modele.js";
 import { REPONSES } from "../sm2.js";
 import { h, photo } from "../ui.js";
 import { aller } from "../routeur.js";
+import { quotasDuJour } from "../reglages.js";
 import { dernierBilan } from "./seance.js";
 
 export async function ecranResultats() {
@@ -17,7 +18,8 @@ export async function ecranResultats() {
   const minutes = Math.max(1, Math.round(b.duree / 60000));
 
   const eleves = b.portee === "tout" ? await db.tousEleves() : await db.elevesDeClasse(b.portee);
-  const restant = stats(eleves);
+  const quotas = await quotasDuJour();
+  const restant = stats(eleves, jourActuel(), quotas);
   const demain = eleves.filter((e) => estDu(e, jourActuel() + 1)).length;
 
   const titre = b.fini ? (taux >= 80 ? "Excellent !" : taux >= 50 ? "Bien joué !" : "Séance terminée") : "Séance interrompue";
@@ -44,8 +46,11 @@ export async function ecranResultats() {
       h("section", { class: "carte" },
         h("h2", {}, "Et ensuite ?"),
         h("p", {}, restant.aReviser
-          ? `Encore ${pluriel(restant.aReviser, "carte disponible", "cartes disponibles")} aujourd'hui (${pluriel(restant.nouveaux, "élève jamais révisé", "élèves jamais révisés")}).`
-          : "Tout est à jour pour aujourd'hui."),
+          ? `Encore ${pluriel(restant.aReviser, "carte disponible", "cartes disponibles")} aujourd'hui.`
+          : restant.nouveaux || restant.dus
+            ? "Limite du jour atteinte : la suite demain."
+            : "Tout est à jour pour aujourd'hui."),
+        h("p", { class: "petit" }, `Aujourd'hui : ${quotas.faits.nouveaux}/${quotas.reglages.nouveauxParJour} nouveaux · ${quotas.faits.revisions}/${quotas.reglages.revisionsParJour} révisions`),
         h("p", { class: "petit" }, demain ? `Demain : ${pluriel(demain, "carte", "cartes")} à revoir.` : "Rien de prévu demain.")),
     ),
     barre: [

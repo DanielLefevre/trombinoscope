@@ -11,6 +11,7 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
   1. la règle de sécurité de `index.html` (`connect-src 'none'`) interdit à la page toute requête réseau ;
   2. le service worker (`sw.js`) refuse toute requête vers un autre site et toute requête qui envoie des données.
 - Aucune bibliothèque chargée depuis un autre site, aucune statistique, aucune publicité. La lecture des PDF et l'OCR tournent dans l'iPhone, même en mode avion.
+- **Une seule sortie possible, à votre demande** : la sauvegarde (Réglages → Créer une sauvegarde). L'app prépare un fichier dans l'iPhone et le confie à la fenêtre de partage d'iOS ; c'est vous qui choisissez où l'enregistrer (« Sur mon iPhone » conseillé). Avec un mot de passe, le fichier est chiffré (AES-GCM 256 bits, clé dérivée par PBKDF2, 600 000 itérations) : sans le mot de passe, il est illisible.
 - Sauvegarde iCloud : une app web ne peut pas s'en exclure elle-même. Deux possibilités pour l'empêcher : désactiver la sauvegarde iCloud de l'iPhone, ou activer la **protection avancée des données** (Réglages → [votre nom] → iCloud), qui chiffre la sauvegarde de bout en bout.
 
 ## Installer sur l'iPhone
@@ -24,14 +25,16 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
 
 - **Importer** : sur l'accueil, touchez « Importer » et choisissez un ou plusieurs PDF d'École Directe (un par classe). Vérifiez l'aperçu : corrigez la classe, le professeur ou un nom ; ✕ retire une case. Puis touchez « Enregistrer ».
 - **Réimporter une classe** : les élèves reconnus gardent leur progression, les nouveaux sont ajoutés, personne n'est supprimé.
-- **Réviser** : « Tout réviser » (toutes les classes mélangées) ou « Réviser » dans une classe. Chaque séance contient les élèves à revoir et 5 nouveaux. Touchez la photo pour voir le nom, puis répondez :
+- **Réviser** : « Tout réviser » (toutes les classes mélangées) ou « Réviser » dans une classe. Chaque séance contient les élèves à revoir et des nouveaux, dans la limite du jour fixée dans ⚙️ Réglages (par défaut 10 nouveaux et 100 révisions par jour, toutes classes confondues ; au-delà, les révisions les plus en retard passent d'abord et le reste attend le lendemain). Touchez la photo pour voir le nom, puis répondez :
   - 😰 Raté : l'élève revient 3 à 5 cartes plus loin (🔄) ;
   - 😐 Difficile, 🙂 Bien, 😎 Facile : chaque bouton indique dans combien de temps l'élève reviendra.
   
   « ↶ » annule la dernière réponse. La séance se termine quand chaque élève a obtenu au moins « Difficile ».
 - **Élèves sans photo** (case vide ou silhouette « pas de photo ») : ils sont signalés dans l'aperçu, avec un bouton pour tous les retirer. Dans une classe : Modifier → « Supprimer les élèves sans photo ». Pendant une séance : ⋯ → Supprimer.
 - **Corriger ou supprimer** : touchez une classe, puis un élève. « Modifier » permet de renommer la classe, de remettre sa progression à zéro ou de la supprimer.
-- **Attention** : supprimer l'icône Trombino de l'écran d'accueil efface toutes les données.
+- **📊 Statistiques** (lien en bas de l'accueil) : aujourd'hui, régularité (jours d'affilée, graphique des 30 derniers jours — touchez une barre pour sa valeur), mémorisation, élèves les plus oubliés. Filtre par classe. La fiche d'un élève montre son historique.
+- **💾 Sauvegarde** : ⚙️ Réglages → « Créer une sauvegarde » → « Enregistrer le fichier » → « Enregistrer dans Fichiers » → **Sur mon iPhone** → Enregistrer. Pour restaurer (nouvel iPhone, app réinstallée) : « Restaurer une sauvegarde… » dans les Réglages ou sur l'accueil vide. La restauration remplace toutes les données. Un rappel s'affiche sur l'accueil si la dernière sauvegarde date de plus de 30 jours.
+- **Attention** : supprimer l'icône Trombino de l'écran d'accueil efface toutes les données (d'où la sauvegarde).
 
 ## Mises à jour
 
@@ -57,8 +60,9 @@ node tests/audit-confidentialite.mjs         # relecture du code : aucun chemin 
 node tests/serveur.js 8766 &                 # serveur de test avec le verrou sur toutes les réponses
 node tests/serveur.js 8767 --sans-verrou &   # serveur simple, comme GitHub Pages
 node tests/parcours-import.js                # import, aperçu, fusion, OCR hors connexion
-node tests/parcours-seance.js                # séances, repassages, résultats
+node tests/parcours-seance.js                # séances, limites du jour, repassages, résultats, statistiques
 node tests/parcours-corrections.js           # photos (ancien format, repassage), panne d'écriture, élèves sans photo
+node tests/parcours-sauvegarde.js            # mise à niveau de la base, journal, sauvegarde et restauration (avec/sans mot de passe)
 node tests/verrou.js http://localhost:8766   # tentatives réelles d'envoi : toutes bloquées
 node tests/verrou.js http://localhost:8767
 ```

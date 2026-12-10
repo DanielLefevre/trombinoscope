@@ -271,3 +271,53 @@ button.btn-rond { border: 0; color: var(--texte); font: inherit; font-size: 24px
 .mini-grille .tuile-nom { font-size: 12px; }
 .vignette.photo-vide, .photo-seance.photo-vide, .grande.photo-vide { font-size: 48px; }
 .sans-photo-etiquette { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--orange); }
+
+/* v1.2 — liens de l'accueil, rappel de sauvegarde */
+.liens-bas { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin: 24px 0 0; }
+.liens-bas a { color: var(--bleu); text-decoration: none; font-size: 15px; padding: 10px 8px; }
+.lien-discret { display: block; margin-top: 4px; color: var(--orange); text-decoration: none; }
+.carte.rappel { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; margin-top: 16px; }
+.carte.rappel > span:nth-child(2) { flex: 1; }
+.grand-emoji { font-size: 28px; }
+.carte.vide .btn { margin-top: 8px; }
+
+/* Réglages */
+.reglage + .reglage { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 16px; }
+.reglage-titre { font-weight: 600; margin-bottom: 8px; }
+.reglage-ligne { display: flex; align-items: center; gap: 10px; }
+.reglage-ligne .champ.nombre { flex: 1; text-align: center; font-size: 22px; font-weight: 600; padding: 8px; }
+.btn.pas { flex: none; width: 56px; font-size: 26px; padding: 6px 0; background: var(--fond); }
+.reglage .petit { margin: 6px 0 0; }
+.btn.lien { background: none; color: var(--bleu); padding: 12px 0 0; font-size: 15px; }
+.case { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.case input { width: 24px; height: 24px; accent-color: var(--bleu); flex: none; }
+.etapes { padding-left: 22px; margin: 8px 0; }
+.etapes li { margin-bottom: 4px; }
+
+/* Statistiques */
+select.champ { margin: 4px 0 4px; -webkit-appearance: none; appearance: none; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 12px; }
+.carte.stats { display: grid; grid-template-columns: 1fr 1fr; }
+.stat { display: flex; flex-direction: column; align-items: flex-start; }
+.stat strong { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .petit { line-height: 1.25; }
+.graphe-titre { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
+.graphe { display: block; width: 100%; height: auto; overflow: visible; }
+.graphe-barre { fill: var(--bleu); opacity: .55; }
+.graphe-barre.choisie { opacity: 1; }
+.graphe-barre.vide { fill: var(--trait); opacity: 1; }
+.graphe-zone { fill: transparent; cursor: pointer; }
+.graphe-axe { stroke: var(--trait); stroke-width: 1; }
+.graphe-grille { stroke: var(--trait); stroke-width: 1; stroke-dasharray: 3 3; }
+.graphe-texte { fill: var(--gris); font-size: 10px; font-family: inherit; }
+.graphe-valeur { margin: 6px 0 4px; color: var(--texte); min-height: 1.4em; }
+.tableau { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.tableau td { padding: 6px 0; border-bottom: 1px solid var(--trait); }
+.tableau td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.grille .tuile .petit { display: block; font-size: 12px; }
+
+/* Historique d'un élève */
+.historique { list-style: none; margin: 8px 0 0; padding: 0; }
+.historique li { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--trait); }
+.historique li > span:nth-child(2) { flex: 1; }
+.hist-date { width: 56px; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }

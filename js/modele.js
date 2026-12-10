@@ -1,7 +1,5 @@
 // Règles communes : élèves, noms, dates, statistiques.
 
-export const NOUVELLES_PAR_SEANCE = 5;
-
 // Jour actuel (numéro de jour, heure locale). Les échéances de révision sont des numéros de jour.
 export function jourActuel(date = new Date()) {
   return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
@@ -60,14 +58,18 @@ export const cleClasse = (nom) => sansAccents(nom || "").replace(/[^a-z0-9]+/g, 
 export const estDu = (e, jour = jourActuel()) => e.vu && e.due != null && e.due <= jour;
 export const estMaitrise = (e) => e.vu && e.ivl >= 21;
 
-export function stats(eleves, jour = jourActuel()) {
+// quota : places restantes aujourd'hui { nouveaux, revisions } (voir reglages.js).
+export function stats(eleves, jour = jourActuel(), quota = { nouveaux: Infinity, revisions: Infinity }) {
   let dus = 0, nouveaux = 0, maitrises = 0;
   for (const e of eleves) {
     if (!e.vu) nouveaux++;
     else if (estDu(e, jour)) dus++;
     if (estMaitrise(e)) maitrises++;
   }
-  return { total: eleves.length, dus, nouveaux, maitrises, aReviser: dus + Math.min(NOUVELLES_PAR_SEANCE, nouveaux) };
+  const dusAujourdhui = Math.min(dus, quota.revisions);
+  const nouveauxAujourdhui = Math.min(nouveaux, quota.nouveaux);
+  return { total: eleves.length, dus, nouveaux, maitrises, enCours: eleves.length - nouveaux - maitrises,
+    dusAujourdhui, nouveauxAujourdhui, aReviser: dusAujourdhui + nouveauxAujourdhui };
 }
 
 export function decrireProgression(e, jour = jourActuel()) {

@@ -72,14 +72,14 @@ export function feuille({ titre, message, actions = [], annuler = "Annuler", con
 // Petit formulaire dans une fenêtre en bas d'écran. Renvoie { nom: valeur… } ou null.
 export async function formulaire({ titre, champs, valider = "Enregistrer" }) {
   const entrees = champs.map((c) => h("input", {
-    class: "champ", type: "text", value: c.valeur || "", placeholder: c.aide || "",
-    autocomplete: "off", autocapitalize: c.majuscules ? "characters" : "words", spellcheck: "false",
+    class: "champ", type: c.type || "text", value: c.valeur || "", placeholder: c.aide || "",
+    autocomplete: "off", autocapitalize: c.type === "password" ? "none" : c.majuscules ? "characters" : "words", spellcheck: "false",
   }));
   const contenu = h("div", { class: "formulaire" },
     champs.map((c, i) => h("label", {}, h("span", {}, c.libelle), entrees[i])));
   const ok = await feuille({ titre, contenu, actions: [{ texte: valider, style: "principal" }] });
   if (!ok) return null;
-  return Object.fromEntries(champs.map((c, i) => [c.nom, entrees[i].value.trim()]));
+  return Object.fromEntries(champs.map((c, i) => [c.nom, c.type === "password" ? entrees[i].value : entrees[i].value.trim()]));
 }
 
 export const confirmer = (titre, message, texte = "Supprimer") =>

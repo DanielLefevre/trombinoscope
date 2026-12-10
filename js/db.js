@@ -1,5 +1,6 @@
 // Stockage local (IndexedDB) : tout reste dans l'iPhone, dans l'espace de l'app.
-// Deux tiroirs : « classes » et « eleves » (avec la photo et la progression de chaque élève).
+// Tiroirs : « classes », « eleves » (photo et progression de chaque élève),
+// « revisions » (journal : une ligne par réponse) et « reglages ».
 //
 // Les photos sont stockées comme de simples données (ArrayBuffer) et non comme des « Blob » :
 // Safari peut invalider un Blob relu depuis la base dès que l'élève est réenregistré
@@ -7,7 +8,7 @@
 // Les mises à jour (progression, nom) ne réécrivent que les champs concernés, dans une seule opération.
 
 const NOM_BD = "trombino";
-const VERSION_BD = 1;
+const VERSION_BD = 2;
 let bdPromesse = null;
 
 function ouvrir() {
@@ -20,7 +21,16 @@ function ouvrir() {
         if (!bd.objectStoreNames.contains("eleves")) {
           bd.createObjectStore("eleves", { keyPath: "id" }).createIndex("classeId", "classeId");
         }
+        // Version 2 : journal des révisions et réglages (les données existantes ne sont pas touchées).
+        if (!bd.objectStoreNames.contains("revisions")) {
+          const j = bd.createObjectStore("revisions", { keyPath: "id", autoIncrement: true });
+          j.createIndex("eleveId", "eleveId");
+          j.createIndex("classeId", "classeId");
+          j.createIndex("jour", "jour");
+        }
+        if (!bd.objectStoreNames.contains("reglages")) bd.createObjectStore("reglages", { keyPath: "cle" });
       };
+      r.onblocked = () => ko(new Error("Fermez les autres fenêtres de Trombino puis rouvrez l'app."));
       r.onsuccess = () => ok(r.result);
       r.onerror = () => ko(r.error);
     }).then(async (bd) => { await convertirAnciennesPhotos(bd); return bd; });
@@ -122,18 +132,87 @@ export async function enregistrerClasseEtEleves(c, liste, aSupprimer = []) {
   });
 }
 
-export const supprimerEleve = (id) => ecrire(["eleves"], (t) => t.objectStore("eleves").delete(id));
-export const supprimerEleves = (ids) =>
-  ecrire(["eleves"], (t) => { const s = t.objectStore("eleves"); for (const id of ids) s.delete(id); });
+// Supprime aussi le journal des élèves concernés.
+function supprimerJournal(t, index, valeurs) {
+  const idx = t.objectStore("revisions").index(index);
+  for (const v of valeurs) {
+    const r = idx.openKeyCursor(IDBKeyRange.only(v));
+    r.onsuccess = () => { const c = r.result; if (c) { t.objectStore("revisions").delete(c.primaryKey); c.continue(); } };
+  }
+}
 
-export async function supprimerClasse(id) {
-  const ids = (await elevesDeClasse(id)).map((e) => e.id);
-  return ecrire(["classes", "eleves"], (t) => {
-    t.objectStore("classes").delete(id);
+export const supprimerEleves = (ids) =>
+  ecrire(["eleves", "revisions"], (t) => {
     const s = t.objectStore("eleves");
-    for (const i of ids) s.delete(i);
+    for (const id of ids) s.delete(id);
+    supprimerJournal(t, "eleveId", ids);
+  });
+export const supprimerEleve = (id) => supprimerEleves([id]);
+
+export const supprimerClasse = (id) =>
+  ecrire(["classes", "eleves", "revisions"], (t) => {
+    t.objectStore("classes").delete(id);
+    const r = t.objectStore("eleves").index("classeId").openKeyCursor(IDBKeyRange.only(id));
+    r.onsuccess = () => { const c = r.result; if (c) { t.objectStore("eleves").delete(c.primaryKey); c.continue(); } };
+    supprimerJournal(t, "classeId", [id]);
+  });
+
+const TIROIRS = ["classes", "eleves", "revisions", "reglages"];
+export const toutEffacer = () => ecrire(TIROIRS, (t) => { for (const n of TIROIRS) t.objectStore(n).clear(); });
+
+// ————— Journal des révisions —————
+export const revisionsDuJour = (jour) => lire("revisions", (s) => s.index("jour").getAll(jour));
+export const revisionsDeLEleve = (id) => lire("revisions", (s) => s.index("eleveId").getAll(id));
+export const toutesRevisions = () => lire("revisions", (s) => s.getAll());
+
+// Une réponse en séance : progression de l'élève + ligne du journal, en une seule opération.
+// Renvoie le numéro de la ligne du journal (pour pouvoir l'annuler).
+export async function enregistrerReponse(eleveId, champs, revision) {
+  const bd = await ouvrir();
+  return new Promise((ok, ko) => {
+    const t = bd.transaction(["eleves", "revisions"], "readwrite");
+    let numero = null;
+    const r = t.objectStore("eleves").get(eleveId);
+    r.onsuccess = () => {
+      if (!r.result) { t.abort(); return; }
+      t.objectStore("eleves").put({ ...r.result, ...champs });
+      t.objectStore("revisions").add(revision).onsuccess = (ev) => { numero = ev.target.result; };
+    };
+    t.oncomplete = () => ok(numero);
+    t.onerror = () => ko(t.error);
+    t.onabort = () => ko(t.error || new Error("Élève introuvable"));
   });
 }
 
-export const toutEffacer = () =>
-  ecrire(["classes", "eleves"], (t) => { t.objectStore("classes").clear(); t.objectStore("eleves").clear(); });
+// « ↶ Annuler » : progression d'avant + suppression de la ligne du journal.
+export const annulerReponse = (eleveId, champs, numero) =>
+  ecrire(["eleves", "revisions"], (t) => {
+    const r = t.objectStore("eleves").get(eleveId);
+    r.onsuccess = () => { if (r.result) t.objectStore("eleves").put({ ...r.result, ...champs }); };
+    if (numero != null) t.objectStore("revisions").delete(numero);
+  });
+
+// ————— Réglages —————
+export const lireReglagesBruts = () => lire("reglages", (s) => s.getAll());
+export const ecrireReglage = (cle, valeur) => ecrire(["reglages"], (t) => t.objectStore("reglages").put({ cle, valeur }));
+
+// ————— Sauvegarde complète —————
+export async function exporterTout() {
+  const [classes, eleves, revisions, reglages] = await Promise.all([
+    lire("classes", (s) => s.getAll()), lire("eleves", (s) => s.getAll()),
+    lire("revisions", (s) => s.getAll()), lire("reglages", (s) => s.getAll()),
+  ]);
+  return { classes, eleves, revisions, reglages };
+}
+
+// Remplace TOUTES les données par celles d'une sauvegarde (une seule opération : tout ou rien).
+export async function remplacerTout({ classes, eleves, revisions, reglages }) {
+  const prets = await Promise.all(eleves.map(prepare));
+  return ecrire(TIROIRS, (t) => {
+    for (const n of TIROIRS) t.objectStore(n).clear();
+    for (const c of classes) t.objectStore("classes").put(c);
+    for (const e of prets) t.objectStore("eleves").put(e);
+    for (const r of revisions) t.objectStore("revisions").put(r);
+    for (const r of reglages) t.objectStore("reglages").put(r);
+  });
+}

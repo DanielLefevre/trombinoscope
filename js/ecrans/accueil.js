@@ -1,18 +1,41 @@
-// Écran d'accueil : cartes à réviser, liste des classes, « Tout réviser ».
+// Écran d'accueil : cartes à réviser, liste des classes, « Tout réviser ».
 import * as db from "../db.js";
-import { stats, trierClasses, pluriel, NOUVELLES_PAR_SEANCE } from "../modele.js";
+import { stats, trierClasses, pluriel, jourActuel } from "../modele.js";
+import { quotasDuJour } from "../reglages.js";
 import { h, photo, toast } from "../ui.js";
 import { chargerExemple } from "../exemple.js";
 import { aller } from "../routeur.js";
 import { boutonChoisirPdf } from "./import.js";
+import { boutonRestaurer } from "./reglages.js";
+
+// Limite du jour atteinte alors qu'il reste des cartes : on le dit (et où la changer).
+function limiteAtteinte(g, q) {
+  const msgs = [];
+  if (g.dus > g.dusAujourdhui) msgs.push(`${g.dus - g.dusAujourdhui} révisions reportées (limite de ${q.reglages.revisionsParJour}/jour)`);
+  if (g.nouveaux && !q.nouveaux) msgs.push(`limite de ${q.reglages.nouveauxParJour} nouveaux/jour atteinte`);
+  return msgs.length ? h("a", { class: "petit lien-discret", href: "#/reglages" }, msgs.join(" · ") + " ›") : null;
+}
+
+// Rappel discret si aucune sauvegarde depuis 30 jours.
+function rappelSauvegarde(reglages, nbEleves) {
+  if (!nbEleves) return null;
+  const depuis = reglages.derniereSauvegarde ? (Date.now() - reglages.derniereSauvegarde) / 86400000 : Infinity;
+  if (depuis < 30) return null;
+  return h("a", { class: "carte rappel", href: "#/reglages" },
+    h("span", { class: "grand-emoji" }, "💾"),
+    h("span", {}, h("strong", {}, reglages.derniereSauvegarde ? "Sauvegarde ancienne" : "Aucune sauvegarde"),
+      h("br"), h("span", { class: "petit" }, "Enregistrez une sauvegarde dans « Sur mon iPhone »")),
+    h("span", { class: "chevron" }, "›"));
+}
 
 export async function accueil() {
   const classes = trierClasses(await db.listeClasses());
   const eleves = await db.tousEleves();
   const parClasse = new Map(classes.map((c) => [c.id, []]));
   for (const e of eleves) parClasse.get(e.classeId)?.push(e);
-  const global = stats(eleves);
-
+  const jour = jourActuel();
+  const quotas = await quotasDuJour(jour);
+  const global = stats(eleves, jour, quotas);
 
   if (!classes.length) {
     return {
@@ -29,6 +52,9 @@ export async function accueil() {
             onclick: async (ev) => { ev.target.disabled = true; await chargerExemple(); toast("Classe d'exemple ajoutée"); aller("#/"); },
           }, "Charger la classe d'exemple"),
         ),
+        h("section", { class: "carte vide" },
+          h("p", {}, "Nouvel iPhone, ou app réinstallée ?"),
+          boutonRestaurer("Restaurer une sauvegarde…", "btn")),
       ),
       barre: [boutonChoisirPdf("Importer des PDF")],
     };
@@ -39,13 +65,15 @@ export async function accueil() {
     h("div", {},
       h("div", { class: "resume-titre" }, global.aReviser > 1 ? "cartes à réviser" : "carte à réviser"),
       h("div", { class: "petit" },
-        `${pluriel(global.dus, "à revoir", "à revoir")} · ${Math.min(NOUVELLES_PAR_SEANCE, global.nouveaux)} nouvelles sur ${global.nouveaux}`),
+        `${global.dusAujourdhui} à revoir · ${global.nouveauxAujourdhui} ${global.nouveauxAujourdhui > 1 ? "nouveaux" : "nouveau"}`
+        + (global.nouveaux > global.nouveauxAujourdhui ? ` (${global.nouveaux} en attente)` : "")),
+      limiteAtteinte(global, quotas),
     ),
   );
 
   const liste = h("ul", { class: "liste" }, classes.map((c) => {
     const el = parClasse.get(c.id);
-    const s = stats(el);
+    const s = stats(el, jour, quotas);
     const apercu = el.slice(0, 3);
     return h("li", {},
       h("a", { class: "ligne", href: `#/classe/${c.id}` },
@@ -63,7 +91,12 @@ export async function accueil() {
     titre: "Trombino",
     actionHaut: h("a", { class: "btn-rond", href: "#/confidentialite", "aria-label": "Confidentialité" }, "🔒"),
     contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste,
-      h("a", { class: "lien-bas", href: "#/confidentialite" }, `🔒 Confidentialité et données · ${pluriel(eleves.length, "élève")}`)),
+      rappelSauvegarde(quotas.reglages, eleves.length),
+      h("nav", { class: "liens-bas" },
+        h("a", { href: "#/statistiques" }, "📊 Statistiques"),
+        h("a", { href: "#/reglages" }, "⚙️ Réglages"),
+        h("a", { href: "#/confidentialite" }, "🔒 Confidentialité")),
+      h("p", { class: "petit centre" }, pluriel(eleves.length, "élève"))),
     barre: [
       boutonChoisirPdf("Importer", "btn"),
       h("button", { type: "button", class: "btn principal", disabled: !global.aReviser, onclick: () => aller("#/seance/tout") }, "Tout réviser"),

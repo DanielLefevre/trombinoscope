@@ -1,6 +1,7 @@
 // Détail d'une classe : élèves, modification de la classe, suppression.
 import * as db from "../db.js";
-import { stats, trierEleves, pluriel, nomAffiche, estDu, PROGRESSION_ZERO } from "../modele.js";
+import { stats, trierEleves, pluriel, nomAffiche, estDu, PROGRESSION_ZERO, jourActuel } from "../modele.js";
+import { quotasDuJour } from "../reglages.js";
 import { elevesSansPhoto } from "../photos.js";
 import { h, photo, feuille, formulaire, confirmer, toast } from "../ui.js";
 import { aller, rafraichir } from "../routeur.js";
@@ -9,7 +10,7 @@ export async function ecranClasse(id) {
   const c = await db.classe(id);
   if (!c) { aller("#/"); return null; }
   const eleves = trierEleves(await db.elevesDeClasse(id));
-  const s = stats(eleves);
+  const s = stats(eleves, jourActuel(), await quotasDuJour());
 
   async function menu() {
     const choix = await feuille({

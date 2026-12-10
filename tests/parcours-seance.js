@@ -19,10 +19,18 @@ const URL0 = "http://localhost:8766/";
 
   await p.goto(URL0); await p.waitForTimeout(1200);
   await p.click("text=Charger la classe d'exemple"); await p.waitForTimeout(1200);
+  // Réglages : 10 nouveaux par jour par défaut → 5 avec le bouton « − ».
+  await p.goto(URL0 + "#/reglages"); await p.waitForTimeout(500);
+  const champNouveaux = p.locator(".reglage").first().locator("input");
+  ok((await champNouveaux.inputValue()) === "10", "réglages : 10 nouveaux par jour par défaut");
+  for (let i = 0; i < 5; i++) { await p.locator(".reglage").first().locator("button", { hasText: "−" }).click(); await p.waitForTimeout(80); }
+  ok((await champNouveaux.inputValue()) === "5", "bouton − : 5 nouveaux par jour");
+  await p.screenshot({ path: S + "s5-reglages.png", fullPage: true });
+  await p.goto(URL0 + "#/"); await p.waitForTimeout(500);
   await p.click("text=6e D (exemple)"); await p.waitForTimeout(500);
   await p.click(".barre-bas >> text=Réviser"); await p.waitForTimeout(600);
 
-  ok((await p.textContent(".compteur")) === "✓ 0 / 8", "séance : 3 à revoir + 5 nouvelles = 8 cartes");
+  ok((await p.textContent(".compteur")) === "✓ 0 / 8", "séance : 3 à revoir + 5 nouvelles (limite du jour) = 8 cartes");
   await p.screenshot({ path: S + "s3-question.png" });
   await p.click(".zone-photo"); await p.waitForTimeout(200);
   await p.screenshot({ path: S + "s3-reponse.png" });
@@ -68,10 +76,18 @@ const URL0 = "http://localhost:8766/";
 
   // « Tout réviser » : classes mélangées.
   await p.goto(URL0 + "#/"); await p.waitForTimeout(500);
-  await p.setInputFiles("input[type=file]", [D + "faux-trombi-3A.pdf"]);
+  await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-3A.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 60000 }); await p.waitForTimeout(300);
   await p.click(".barre-bas .principal"); await p.waitForURL(/#\/$/); await p.waitForTimeout(500);
-  ok((await p.textContent(".chiffre")) === "5", "accueil : 5 cartes (5 nouvelles au total, pas 5 par classe)");
+  ok((await p.textContent(".chiffre")) === "0", "accueil : 0 carte, la limite de 5 nouveaux est atteinte (toutes classes confondues)");
+  ok(/limite de 5 nouveaux\/jour atteinte/.test(await p.textContent("#app")), "accueil : la limite atteinte est signalée");
+  // Saisie directe : 10 nouveaux par jour → 5 de plus aujourd'hui.
+  await p.goto(URL0 + "#/reglages"); await p.waitForTimeout(400);
+  await p.locator(".reglage").first().locator("input").fill("10");
+  await p.locator(".reglage").first().locator("input").press("Enter"); await p.waitForTimeout(300);
+  ok(/Aujourd'hui : 5 sur 10/.test(await p.textContent(".reglage")), "réglages : « Aujourd'hui : 5 sur 10 »");
+  await p.goto(URL0 + "#/"); await p.waitForTimeout(500);
+  ok((await p.textContent(".chiffre")) === "5", "accueil : 5 cartes après avoir relevé la limite");
   await p.click("text=Tout réviser"); await p.waitForTimeout(500);
   ok((await p.textContent(".compteur")) === "✓ 0 / 5", "Tout réviser : 5 cartes");
   const classesVues = new Set();
@@ -84,7 +100,23 @@ const URL0 = "http://localhost:8766/";
   console.log("   classes rencontrées :", [...classesVues].join(", "));
   ok(classesVues.size >= 1 && [...classesVues].every((c) => ["3A", "6e D (exemple)"].includes(c)), "le nom de la classe est affiché avec l'élève");
 
-  // Quitter en cours de séance
+  // Statistiques et historique
+  await p.goto(URL0 + "#/statistiques"); await p.waitForTimeout(500);
+  const ts = (await p.textContent("#app")).replace(/\s+/g, " ");
+  ok(/13 élèves révisés/.test(ts), "statistiques : 13 élèves révisés aujourd'hui");
+  ok(/1 jour ?d'affilée/.test(ts), "statistiques : série de 1 jour");
+  ok((await p.$$(".graphe .graphe-barre")).length === 30, "graphique des 30 derniers jours");
+  ok(/oublié 1 fois sur 1/.test(ts), "les plus oubliés : l'élève raté apparaît");
+  await p.screenshot({ path: S + "s5-statistiques.png", fullPage: true });
+  await p.click(".grille .tuile"); await p.waitForTimeout(400);
+  const tf = (await p.textContent("#app")).replace(/\s+/g, " ");
+  ok(/Historique/.test(tf) && /oublié 1 fois/.test(tf) && /Raté/.test(tf) && /Difficile 🔄/.test(tf), "fiche élève : historique (Raté puis Difficile en repassage)");
+  await p.screenshot({ path: S + "s5-fiche.png", fullPage: true });
+
+  // Quitter en cours de séance (limite relevée à 20)
+  await p.goto(URL0 + "#/reglages"); await p.waitForTimeout(400);
+  await p.locator(".reglage").first().locator("input").fill("20");
+  await p.locator(".reglage").first().locator("input").press("Enter"); await p.waitForTimeout(300);
   await p.goto(URL0 + "#/"); await p.waitForTimeout(400);
   await p.click("text=Tout réviser"); await p.waitForTimeout(400);
   await p.click(".zone-photo"); await p.click(".reponse.bien"); await p.waitForTimeout(200);

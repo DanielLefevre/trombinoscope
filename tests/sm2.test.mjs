@@ -1,7 +1,8 @@
 // Tests de l'algorithme et du déroulement des séances : node tests/sm2.test.mjs
 import { planifier, texteIntervalle } from "../js/sm2.js";
 import { creerSeance, repondre, carteCourante, enRepassage, estFinie, instantane, restaurer } from "../js/seance.js";
-import { nouvelEleve } from "../js/modele.js";
+import { nouvelEleve, stats } from "../js/modele.js";
+import { calculerQuotas, borner } from "../js/reglages.js";
 
 let echecs = 0;
 const ok = (c, m) => { if (!c) echecs++; console.log((c ? "✅ " : "❌ ") + m); };
@@ -29,8 +30,8 @@ const eleves = [];
 for (let i = 0; i < 12; i++) eleves.push({ ...nouvelEleve({ classeId: "c", nom: "N" + i, prenom: "P" }) });
 for (let i = 0; i < 3; i++) Object.assign(eleves[i], { vu: true, rep: 2, ivl: 6, due: jour });       // dus aujourd'hui
 for (let i = 3; i < 5; i++) Object.assign(eleves[i], { vu: true, rep: 3, ivl: 20, due: jour + 5 });  // pas encore dus
-const s = creerSeance(eleves, jour);
-ok(s.total === 8, "séance = 3 dus + 5 nouvelles = 8 cartes");
+const s = creerSeance(eleves, jour, { nouvelles: 5 });
+ok(s.total === 8, "séance = 3 dus + 5 nouvelles (limite) = 8 cartes");
 ok(![...s.cartes.keys()].some((id) => ["N3", "N4"].includes(s.cartes.get(id).nom)), "les cartes pas encore dues sont exclues");
 
 // Rater la première carte : elle doit revenir après 3 à 5 autres cartes.
@@ -63,6 +64,29 @@ repondre(s3, "rate");
 restaurer(s3, copie);
 ok(carteCourante(s3).id === avant.id && !s3.rates.size && !s3.premieres.size && s3.file.length === 4, "↶ annuler : la séance revient exactement à l'état d'avant");
 ok(s3.cartes.get(avant.id).rep === avant.rep, "↶ annuler : la progression de l'élève est rétablie");
+
+// --- Limites quotidiennes ---
+const enRetard = eleves.slice(0, 3).map((e, i) => ({ ...e, due: jour - i }));  // N0 dû aujourd'hui, N2 en retard de 2 j
+const s4 = creerSeance([...enRetard, ...eleves.slice(5)], jour, { nouvelles: 2, revisions: 2 });
+const noms4 = [...s4.cartes.values()].map((e) => e.nom);
+ok(s4.total === 4, "limites 2 nouveaux + 2 révisions → 4 cartes");
+ok(noms4.includes("N2") && noms4.includes("N1") && !noms4.includes("N0"), "les révisions les plus en retard passent d'abord");
+ok(creerSeance(eleves, jour, { nouvelles: 0, revisions: 0 }).total === 0, "limites à 0 → rien à réviser");
+
+const reg = { nouveauxParJour: 10, revisionsParJour: 100 };
+const journal = [
+  { eleveId: "a", premiere: true, nouveau: true, reponse: "rate" },
+  { eleveId: "a", premiere: false, nouveau: true, reponse: "bien" },   // repassage : ne compte pas
+  { eleveId: "b", premiere: true, nouveau: false, reponse: "bien" },
+  { eleveId: "c", premiere: true, nouveau: false, reponse: "facile" },
+];
+const q = calculerQuotas(reg, journal);
+ok(q.faits.nouveaux === 1 && q.faits.revisions === 2, "journal du jour : 1 nouveau, 2 révisions");
+ok(q.nouveaux === 9 && q.revisions === 98, "places restantes : 9 nouveaux, 98 révisions");
+ok(calculerQuotas({ nouveauxParJour: 0, revisionsParJour: 1 }, journal).revisions === 0, "jamais de quota négatif");
+const st = stats(eleves, jour, { nouveaux: 2, revisions: 1 });
+ok(st.dus === 3 && st.nouveaux === 7 && st.aReviser === 3, "stats : 1 révision + 2 nouveaux disponibles");
+ok(borner("nouveauxParJour", "-4") === 0 && borner("revisionsParJour", "12,5abc") === 100 && borner("nouveauxParJour", "15") === 15, "réglages bornés");
 
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
 process.exit(echecs ? 1 : 0);
