@@ -37,13 +37,13 @@ async function afficher(garderDefilement) {
   if (n !== numero || !ecran) return;
   const defilement = scrollY;
   document.getElementById("app").replaceChildren(
-    h("header", { class: "barre-haut" },
+    h("header", { class: "barre-haut" + (ecran.compact ? " compact" : "") },
       h("div", { class: "titres" },
         h("h1", {}, ecran.titre),
         ecran.sousTitre ? h("p", { class: "sous-titre" }, ecran.sousTitre) : null),
       ecran.actionHaut || null),
     h("main", { class: "contenu" }, ecran.contenu),
-    ecran.barre?.length ? h("nav", { class: "barre-bas" }, ecran.barre) : null,
+    ...(ecran.barre?.length ? [h("nav", { class: "barre-bas" }, ecran.barre)] : []),
   );
   document.title = ecran.titre === "Trombino" ? "Trombino" : `${ecran.titre} — Trombino`;
   scrollTo(0, garderDefilement ? defilement : 0);

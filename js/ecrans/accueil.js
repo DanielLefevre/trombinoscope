@@ -13,7 +13,6 @@ export async function accueil() {
   for (const e of eleves) parClasse.get(e.classeId)?.push(e);
   const global = stats(eleves);
 
-  const bientot = () => toast("La révision arrive à l'étape 3");
 
   if (!classes.length) {
     return {
@@ -66,7 +65,7 @@ export async function accueil() {
     contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste),
     barre: [
       boutonChoisirPdf("Importer", "btn"),
-      h("button", { type: "button", class: "btn principal", disabled: !global.aReviser, onclick: bientot }, "Tout réviser"),
+      h("button", { type: "button", class: "btn principal", disabled: !global.aReviser, onclick: () => aller("#/seance/tout") }, "Tout réviser"),
     ],
   };
 }

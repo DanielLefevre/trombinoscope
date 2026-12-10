@@ -201,3 +201,53 @@ h2 { font-size: 20px; margin: 0 0 8px; }
 .tuile-apercu.retiree .champ-nom { opacity: .4; text-decoration: line-through; }
 .champ-nom { margin-top: 8px; font-size: 16px; padding: 10px; }
 .tuile-apercu .tuile-nom { margin-top: 4px; text-align: left; }
+
+/* Séance */
+.barre-haut.compact { padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 4px; }
+.barre-haut.compact h1 { font-size: 20px; }
+.seance { display: flex; flex-direction: column; align-items: center; }
+.progression { width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.progression .jauge { flex: 1; margin: 0; }
+.progression .jauge > div { background: var(--vert); }
+.compteur { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compteur.repassage { color: var(--orange); }
+.zone-photo {
+  position: relative; border: 0; padding: 0; background: none; cursor: pointer;
+  width: min(80vw, calc((100dvh - 360px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.75), 340px);
+}
+.photo-seance { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 20px; display: block; background: var(--trait); box-shadow: 0 6px 24px rgba(0, 0, 0, .15); }
+.etiquette {
+  position: absolute; top: 10px; left: 10px; background: var(--orange); color: #fff; font-weight: 700; font-size: 14px;
+  padding: 4px 10px; border-radius: 12px;
+}
+.etiquette.nouveau { background: var(--bleu); }
+.zone-nom { min-height: 96px; text-align: center; padding-top: 10px; }
+.zone-nom p { margin: 0; }
+.indice { color: var(--gris); font-size: 18px; padding-top: 14px; }
+.nom-classe { color: var(--gris); font-size: 14px; }
+.nom-prenom { font-size: 30px; font-weight: 700; line-height: 1.15; }
+.nom-famille { font-size: 20px; letter-spacing: .02em; }
+.zone-bas { flex: 1; display: flex; gap: 10px; }
+.zone-bas > .btn { flex: 1 1 0; }
+.zone-bas > .btn.principal { flex-grow: 2; }
+.reponses { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.reponse {
+  font: inherit; border: 0; border-radius: 14px; min-height: 76px; padding: 6px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: var(--carte); color: var(--texte);
+}
+.reponse:active { opacity: .7; }
+.reponse .emoji, .case-rep .emoji { font-size: 26px; line-height: 1.1; }
+.reponse .libelle { font-size: 13px; font-weight: 600; }
+.reponse .intervalle { font-size: 13px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.reponse.rate { box-shadow: inset 0 -4px 0 var(--rouge); }
+.reponse.difficile { box-shadow: inset 0 -4px 0 var(--orange); }
+.reponse.bien { box-shadow: inset 0 -4px 0 var(--vert); }
+.reponse.facile { box-shadow: inset 0 -4px 0 var(--bleu); }
+
+/* Résultats */
+.bilan h2 { font-size: 24px; }
+.taux { font-size: 40px; font-weight: 800; color: var(--vert); margin: 8px 0; }
+.repartition { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.case-rep { display: flex; flex-direction: column; align-items: center; background: var(--fond); border-radius: 12px; padding: 8px 2px; }
+.case-rep strong { font-size: 20px; }

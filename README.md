@@ -34,6 +34,6 @@ Quand une nouvelle version est publiée, un bandeau bleu « Nouvelle version dis
 | `demo/` | Faux trombinoscopes de test |
 | `vendor/` | pdf.js (lecture des PDF) et Tesseract (OCR) avec le dictionnaire français, intégrés : rien n'est téléchargé ailleurs |
 | `outils/` | Scripts qui génèrent les faux trombinoscopes et les icônes |
-| `tests/` | Tests automatiques (`node tests/serveur.js 8766`, puis `node tests/parcours-import.js`) |
+| `tests/` | Tests automatiques : `node tests/sm2.test.mjs` ; puis `node tests/serveur.js 8766` et `node tests/parcours-import.js`, `node tests/parcours-seance.js` |
 
 Note : `vendor/tesseract/worker.min.js` contient une petite correction locale (signalée en tête du fichier) pour pouvoir fournir le dictionnaire directement, sans téléchargement.

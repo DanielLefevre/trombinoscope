@@ -62,7 +62,7 @@ export async function ecranClasse(id) {
       h("button", { type: "button", class: "btn", onclick: menu }, "Modifier"),
       h("button", {
         type: "button", class: "btn principal", disabled: !s.aReviser,
-        onclick: () => toast("La révision arrive à l'étape 3"),
+        onclick: () => aller(`#/seance/${id}`),
       }, "Réviser"),
     ],
   };

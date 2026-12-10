@@ -1,0 +1,59 @@
+// Tests de l'algorithme et du déroulement des séances : node tests/sm2.test.mjs
+import { planifier, texteIntervalle } from "../js/sm2.js";
+import { creerSeance, repondre, carteCourante, enRepassage, estFinie } from "../js/seance.js";
+import { nouvelEleve } from "../js/modele.js";
+
+let echecs = 0;
+const ok = (c, m) => { if (!c) echecs++; console.log((c ? "✅ " : "❌ ") + m); };
+
+// --- SM-2 ---
+let c = { rep: 0, ef: 2.5, ivl: 0 };
+const suite = [];
+for (let i = 0; i < 5; i++) { c = planifier(c, "bien"); suite.push(c.ivl); }
+ok(suite.join(",") === "1,6,15,38,95", "« Bien » répété : 1, 6, 15, 38, 95 jours → " + suite);
+ok(planifier({ rep: 0, ef: 2.5 }, "facile").ivl === 4 && planifier({ rep: 0, ef: 2.5 }, "difficile").ivl === 1, "carte nouvelle : Difficile 1 j, Bien 1 j, Facile 4 j");
+const d = planifier({ rep: 3, ef: 2.5, ivl: 15 }, "difficile");
+ok(d.ivl === 18 && Math.abs(d.ef - 2.36) < 1e-9, "Difficile : intervalle ×1,2 et facilité −0,14 → " + d.ivl + " j, ef " + d.ef.toFixed(2));
+const f = planifier({ rep: 3, ef: 2.5, ivl: 15 }, "facile");
+ok(f.ivl === 51 && Math.abs(f.ef - 2.6) < 1e-9, "Facile : plus long que Bien et facilité +0,1 → " + f.ivl + " j");
+const r = planifier({ rep: 4, ef: 2.5, ivl: 40 }, "rate");
+ok(r.rep === 0 && r.ivl === 1 && Math.abs(r.ef - 1.96) < 1e-9, "Raté : repart de zéro, facilité −0,54");
+ok(planifier({ rep: 2, ef: 1.3, ivl: 10 }, "rate").ef === 1.3, "facilité jamais sous 1,3");
+ok(planifier({ rep: 4, ef: 2.5, ivl: 40 }, "rate", { premiereReponse: false }).ef === 2.5, "repassage : facilité inchangée");
+ok(planifier({ rep: 9, ef: 2.8, ivl: 300 }, "facile").ivl === 365, "intervalle plafonné à 1 an");
+ok([1, 13, 14, 45, 90, 365].map(texteIntervalle).join("|") === "1 j|13 j|2 sem|6 sem|3 mois|1 an", "textes des intervalles");
+
+// --- Séance ---
+const jour = 20000;
+const eleves = [];
+for (let i = 0; i < 12; i++) eleves.push({ ...nouvelEleve({ classeId: "c", nom: "N" + i, prenom: "P" }) });
+for (let i = 0; i < 3; i++) Object.assign(eleves[i], { vu: true, rep: 2, ivl: 6, due: jour });       // dus aujourd'hui
+for (let i = 3; i < 5; i++) Object.assign(eleves[i], { vu: true, rep: 3, ivl: 20, due: jour + 5 });  // pas encore dus
+const s = creerSeance(eleves, jour);
+ok(s.total === 8, "séance = 3 dus + 5 nouvelles = 8 cartes");
+ok(![...s.cartes.keys()].some((id) => ["N3", "N4"].includes(s.cartes.get(id).nom)), "les cartes pas encore dues sont exclues");
+
+// Rater la première carte : elle doit revenir après 3 à 5 autres cartes.
+const premiere = carteCourante(s).id;
+repondre(s, "rate");
+const pos = s.file.indexOf(premiere);
+ok(pos >= 3 && pos <= 5, "carte ratée replacée 3 à 5 cartes plus loin → " + pos);
+let vues = 0, repassageVu = false, garde = 0;
+while (!estFinie(s) && garde++ < 100) {
+  if (carteCourante(s).id === premiere) { repassageVu = enRepassage(s); ok(vues >= 3 && vues <= 5, `revient après ${vues} cartes`); }
+  repondre(s, carteCourante(s).id === premiere ? "difficile" : "bien");
+  vues++;
+}
+ok(repassageVu, "🔄 signalé pendant le repassage");
+ok(estFinie(s) && s.reussis.size === 8, "séance terminée quand les 8 cartes ont au moins « Difficile »");
+const apres = s.cartes.get(premiere);
+ok(apres.rep === 1 && apres.ivl === 1 && apres.due === jour + 1, "carte ratée puis réussie : revient demain");
+ok(s.premieres.get(premiere) === "rate", "la première réponse est retenue pour le bilan");
+
+// Ratée deux fois de suite, avec peu de cartes : jamais bloquée.
+const s2 = creerSeance(eleves.slice(5, 7), jour);
+repondre(s2, "rate"); repondre(s2, "rate"); repondre(s2, "bien"); repondre(s2, "bien");
+ok(estFinie(s2), "petite séance avec deux ratés : se termine");
+
+console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");
+process.exit(echecs ? 1 : 0);
