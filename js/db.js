@@ -122,14 +122,38 @@ export const modifierEleves = (paires) =>
 export const modifierEleve = (id, champs) => modifierEleves([[id, champs]]);
 
 // Classe + élèves en une seule opération (utilisé par l'import).
-export async function enregistrerClasseEtEleves(c, liste, aSupprimer = []) {
+// deplaces : élèves venus d'une autre classe ; leur historique suit (classeId mis à jour).
+// classesVides : classes archivées devenues vides, supprimées dans la même opération.
+export async function enregistrerClasseEtEleves(c, liste, { deplaces = [], classesVides = [] } = {}) {
   const prets = await Promise.all(liste.map(prepare));
-  return ecrire(["classes", "eleves"], (t) => {
+  return ecrire(["classes", "eleves", "revisions"], (t) => {
     t.objectStore("classes").put(c);
     const s = t.objectStore("eleves");
     for (const e of prets) s.put(e);
-    for (const id of aSupprimer) s.delete(id);
+    const journal = t.objectStore("revisions");
+    for (const id of deplaces) {
+      const r = journal.index("eleveId").openCursor(IDBKeyRange.only(id));
+      r.onsuccess = () => { const k = r.result; if (k) { k.update({ ...k.value, classeId: c.id }); k.continue(); } };
+    }
+    for (const id of classesVides) t.objectStore("classes").delete(id);
   });
+}
+
+// Archive des classes (« Années précédentes ») : elles ne sont plus révisées ; rien n'est supprimé.
+export const archiverClasses = (ids, annee) =>
+  ecrire(["classes"], (t) => {
+    const s = t.objectStore("classes");
+    for (const id of ids) {
+      const r = s.get(id);
+      r.onsuccess = () => { if (r.result) s.put({ ...r.result, archive: annee || null }); };
+    }
+  });
+
+// Élèves des classes de cette année (classes non archivées).
+export async function elevesActifs() {
+  const [classes, eleves] = await Promise.all([listeClasses(), tousEleves()]);
+  const actives = new Set(classes.filter((c) => !c.archive).map((c) => c.id));
+  return eleves.filter((e) => actives.has(e.classeId));
 }
 
 // Supprime aussi le journal des élèves concernés.

@@ -60,8 +60,13 @@ const URL0 = "http://localhost:8766/";
   await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-4B.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 60000 }); await p.waitForTimeout(500);
   ok(await p.isVisible("text=4B existe déjà"), "l'aperçu signale la classe existante");
+  ok(await p.isVisible("text=🎓 Nouvelle année scolaire ?"), "l'aperçu propose d'archiver les classes (rentrée)");
+  ok(/31 élèves reconnus · 2 nouveaux/.test(await p.textContent("#app")), "aperçu : 31 reconnus, 2 nouveaux (nom corrigé + case retirée)");
   await p.screenshot({ path: S + "s2-fusion.png" });
   await p.click(".barre-bas .principal");
+  // v1.3 : sauvegarde proposée avant de modifier des données existantes.
+  if (await p.waitForSelector("text=Enregistrer sans sauvegarde", { timeout: 1500 }).catch(() => null)) await p.click("text=Enregistrer sans sauvegarde");
+ 
   await p.waitForURL(/#\/$/); await p.waitForTimeout(400);
   const fusion = await p.evaluate(async () => {
     const db = await import("/js/db.js");

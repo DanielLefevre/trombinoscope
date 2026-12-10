@@ -78,7 +78,10 @@ const URL0 = "http://localhost:8766/";
   await p.goto(URL0 + "#/"); await p.waitForTimeout(500);
   await p.setInputFiles("input[type=file][accept*=pdf]", [D + "faux-trombi-3A.pdf"]);
   await p.waitForURL(/#\/apercu/, { timeout: 60000 }); await p.waitForTimeout(300);
-  await p.click(".barre-bas .principal"); await p.waitForURL(/#\/$/); await p.waitForTimeout(500);
+  await p.click(".barre-bas .principal");
+  // v1.3 : sauvegarde proposée avant de modifier des données existantes.
+  if (await p.waitForSelector("text=Enregistrer sans sauvegarde", { timeout: 1500 }).catch(() => null)) await p.click("text=Enregistrer sans sauvegarde");
+  await p.waitForURL(/#\/$/); await p.waitForTimeout(500);
   ok((await p.textContent(".chiffre")) === "0", "accueil : 0 carte, la limite de 5 nouveaux est atteinte (toutes classes confondues)");
   ok(/limite de 5 nouveaux\/jour atteinte/.test(await p.textContent("#app")), "accueil : la limite atteinte est signalée");
   // Saisie directe : 10 nouveaux par jour → 5 de plus aujourd'hui.

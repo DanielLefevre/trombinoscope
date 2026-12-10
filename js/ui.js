@@ -44,6 +44,7 @@ export function photo(donnees, classe = "photo") {
 }
 
 // Fenêtre en bas d'écran avec des choix. Renvoie la valeur du choix, ou null si annulé.
+// contenu peut être une fonction (fermer) => élément, pour fermer la fenêtre depuis son contenu.
 export function feuille({ titre, message, actions = [], annuler = "Annuler", contenu = null }) {
   return new Promise((resoudre) => {
     const fermer = (valeur) => {
@@ -54,7 +55,7 @@ export function feuille({ titre, message, actions = [], annuler = "Annuler", con
     const panneau = h("div", { class: "feuille", role: "dialog", "aria-modal": "true" },
       titre && h("h3", {}, titre),
       message && h("p", { class: "petit" }, message),
-      contenu,
+      typeof contenu === "function" ? contenu(fermer) : contenu,
       h("div", { class: "feuille-actions" },
         actions.map((a) => h("button", {
           type: "button", class: "btn " + (a.style || ""),

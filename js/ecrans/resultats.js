@@ -17,7 +17,7 @@ export async function ecranResultats() {
   const taux = revises ? Math.round((duPremierCoup / revises) * 100) : 0;
   const minutes = Math.max(1, Math.round(b.duree / 60000));
 
-  const eleves = b.portee === "tout" ? await db.tousEleves() : await db.elevesDeClasse(b.portee);
+  const eleves = b.portee === "tout" ? await db.elevesActifs() : await db.elevesDeClasse(b.portee);
   const quotas = await quotasDuJour();
   const restant = stats(eleves, jourActuel(), quotas);
   const demain = eleves.filter((e) => estDu(e, jourActuel() + 1)).length;

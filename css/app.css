@@ -321,3 +321,17 @@ select.champ { margin: 4px 0 4px; -webkit-appearance: none; appearance: none; }
 .historique li { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--trait); }
 .historique li > span:nth-child(2) { flex: 1; }
 .hist-date { width: 56px; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* v1.3 — rentrée : aperçu (reconnus, homonymes), années précédentes */
+.statut { margin-top: 4px; }
+.statut .petit { display: block; line-height: 1.25; }
+.vert { color: var(--vert) !important; }
+.orange { color: var(--orange) !important; }
+.tuile-apercu.homonyme { outline: 3px solid var(--orange); }
+.choix-homonyme { width: 100%; margin-top: 4px; font: inherit; font-size: 14px; padding: 8px; border-radius: 8px;
+  border: 1px solid var(--trait); background: var(--fond); color: var(--texte); }
+.carte.rentree { border: 2px solid var(--bleu); }
+.carte.rentree .btn.large { margin-bottom: 8px; }
+details.annees { margin-top: 8px; }
+details.annees summary { cursor: pointer; list-style-position: inside; }
+.ligne.archivee .ligne-titre { color: var(--gris); }

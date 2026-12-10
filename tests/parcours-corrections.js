@@ -104,7 +104,10 @@ const URL0 = "http://localhost:8766/";
   ok((await p.$$("text=Photo absente ?")).length === 4, "aperçu : étiquette « Photo absente ? » sur ces 4 élèves");
   await p.screenshot({ path: S + "c-apercu.png" });
   // On enregistre sans les retirer, pour tester la suppression depuis la classe.
-  await p.click(".barre-bas .principal"); await p.waitForURL(/#\/$/); await p.waitForTimeout(500);
+  await p.click(".barre-bas .principal");
+  // v1.3 : sauvegarde proposée avant de modifier des données existantes.
+  if (await p.waitForSelector("text=Enregistrer sans sauvegarde", { timeout: 1500 }).catch(() => null)) await p.click("text=Enregistrer sans sauvegarde");
+  await p.waitForURL(/#\/$/); await p.waitForTimeout(500);
   await p.click("text=3A"); await p.waitForTimeout(500);
   await p.click("text=Modifier"); await p.waitForTimeout(300);
   await p.click("text=Supprimer les élèves sans photo"); await p.waitForTimeout(800);

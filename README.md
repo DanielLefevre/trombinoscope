@@ -25,6 +25,7 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
 
 - **Importer** : sur l'accueil, touchez « Importer » et choisissez un ou plusieurs PDF d'École Directe (un par classe). Vérifiez l'aperçu : corrigez la classe, le professeur ou un nom ; ✕ retire une case. Puis touchez « Enregistrer ».
 - **Réimporter une classe** : les élèves reconnus gardent leur progression, les nouveaux sont ajoutés, personne n'est supprimé.
+- **Rentrée (nouvelle année)** : avant d'importer, ⚙️ Réglages → « 🎓 Archiver les classes actuelles… » (l'aperçu le propose aussi). Les classes de l'an dernier passent dans « Années précédentes » et ne sont plus révisées ; rien n'est supprimé. À l'import, chaque élève est cherché dans toutes les classes : un élève retrouvé (par exemple 5B → 4A) change de classe avec sa progression et son historique ; si sa photo a changé, il revient en révision dès aujourd'hui (« 📷 Nouvelle photo »). Deux élèves existants du même nom ne sont jamais fusionnés d'office : l'aperçu les signale en orange et demande lequel choisir. Une classe archivée dont tous les élèves sont retrouvés disparaît ; les élèves absents des nouveaux PDF restent dans leur classe archivée. Une sauvegarde est proposée juste avant d'enregistrer l'import.
 - **Réviser** : « Tout réviser » (toutes les classes mélangées) ou « Réviser » dans une classe. Chaque séance contient les élèves à revoir et des nouveaux, dans la limite du jour fixée dans ⚙️ Réglages (par défaut 10 nouveaux et 100 révisions par jour, toutes classes confondues ; au-delà, les révisions les plus en retard passent d'abord et le reste attend le lendemain). Touchez la photo pour voir le nom, puis répondez :
   - 😰 Raté : l'élève revient 3 à 5 cartes plus loin (🔄) ;
   - 😐 Difficile, 🙂 Bien, 😎 Facile : chaque bouton indique dans combien de temps l'élève reviendra.
@@ -62,6 +63,7 @@ node tests/serveur.js 8767 --sans-verrou &   # serveur simple, comme GitHub Page
 node tests/parcours-import.js                # import, aperçu, fusion, OCR hors connexion
 node tests/parcours-seance.js                # séances, limites du jour, repassages, résultats, statistiques
 node tests/parcours-corrections.js           # photos (ancien format, repassage), panne d'écriture, élèves sans photo
+node tests/parcours-rentree.js               # rentrée : archivage, élèves retrouvés, homonymes, nouvelle photo
 node tests/parcours-sauvegarde.js            # mise à niveau de la base, journal, sauvegarde et restauration (avec/sans mot de passe)
 node tests/verrou.js http://localhost:8766   # tentatives réelles d'envoi : toutes bloquées
 node tests/verrou.js http://localhost:8767

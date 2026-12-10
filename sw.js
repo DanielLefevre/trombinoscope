@@ -22,6 +22,7 @@ const FICHIERS = [
   "js/ui.js",
   "js/version.js",
   "js/ecrans/accueil.js",
+  "js/ecrans/annee.js",
   "js/ecrans/apercu.js",
   "js/ecrans/classe.js",
   "js/ecrans/confidentialite.js",

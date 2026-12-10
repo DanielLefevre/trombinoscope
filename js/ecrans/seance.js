@@ -10,14 +10,17 @@ import { quotasDuJour } from "../reglages.js";
 // Remplace le contenu d'un élément en ignorant les éléments absents.
 const remplir = (el, ...enfants) => el.replaceChildren(...enfants.filter((x) => x != null && x !== false));
 
+// Photo remplacée par un import et pas encore revue depuis.
+const nouvellePhoto = (e) => e.photoChangeeLe && (!e.revuLe || e.revuLe < e.photoChangeeLe);
+
 // Dernier bilan, pour l'écran Résultats.
 export let dernierBilan = null;
 
 export async function ecranSeance(portee) {
   const tout = portee === "tout";
   const classes = new Map((await db.listeClasses()).map((c) => [c.id, c]));
-  if (!tout && !classes.has(portee)) { aller("#/"); return null; }
-  const eleves = tout ? await db.tousEleves() : await db.elevesDeClasse(portee);
+  if (!tout && (!classes.has(portee) || classes.get(portee).archive)) { aller("#/"); return null; }
+  const eleves = tout ? await db.elevesActifs() : await db.elevesDeClasse(portee);
   const jour = jourActuel();
   const quotas = await quotasDuJour(jour);
   const s = creerSeance(eleves, jour, { nouvelles: quotas.nouveaux, revisions: quotas.revisions });
@@ -96,7 +99,8 @@ export async function ecranSeance(portee) {
     majProgression();
     remplir(zonePhoto, photo(e.photo, "photo-seance"),
       enRepassage(s) ? h("span", { class: "etiquette" }, "🔄 Repassage") : null,
-      s.nouvelles.has(e.id) && !s.premieres.has(e.id) ? h("span", { class: "etiquette nouveau" }, "Nouveau") : null);
+      s.nouvelles.has(e.id) && !s.premieres.has(e.id) ? h("span", { class: "etiquette nouveau" }, "Nouveau")
+        : nouvellePhoto(e) && !enRepassage(s) ? h("span", { class: "etiquette nouveau" }, "📷 Nouvelle photo") : null);
     remplir(zoneNom, h("p", { class: "indice" }, "Qui est-ce ?"));
     zonePhoto.disabled = false;
     remplir(bas,

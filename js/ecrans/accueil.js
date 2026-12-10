@@ -35,7 +35,10 @@ export async function accueil() {
   for (const e of eleves) parClasse.get(e.classeId)?.push(e);
   const jour = jourActuel();
   const quotas = await quotasDuJour(jour);
-  const global = stats(eleves, jour, quotas);
+  const actives = classes.filter((c) => !c.archive);
+  const archivees = classes.filter((c) => c.archive);
+  const elevesActifs = actives.flatMap((c) => parClasse.get(c.id));
+  const global = stats(elevesActifs, jour, quotas);
 
   if (!classes.length) {
     return {
@@ -71,7 +74,7 @@ export async function accueil() {
     ),
   );
 
-  const liste = h("ul", { class: "liste" }, classes.map((c) => {
+  const liste = actives.length ? h("ul", { class: "liste" }, actives.map((c) => {
     const el = parClasse.get(c.id);
     const s = stats(el, jour, quotas);
     const apercu = el.slice(0, 3);
@@ -85,12 +88,22 @@ export async function accueil() {
         s.aReviser ? h("span", { class: "pastille" }, String(s.aReviser)) : h("span", { class: "coche" }, "✓"),
         h("span", { class: "chevron" }, "›"),
       ));
-  }));
+  })) : h("section", { class: "carte vide" }, h("p", {}, "Importez les trombinoscopes de cette année pour commencer à réviser."));
+
+  // Années précédentes : repliées, plus révisées.
+  const anciennes = archivees.length ? h("details", { class: "annees" },
+    h("summary", { class: "section" }, `Années précédentes (${archivees.length})`),
+    h("ul", { class: "liste" }, archivees.map((c) =>
+      h("li", {}, h("a", { class: "ligne archivee", href: `#/classe/${c.id}` },
+        h("div", { class: "ligne-texte" },
+          h("div", { class: "ligne-titre" }, c.nom),
+          h("div", { class: "petit" }, [c.archive, pluriel(parClasse.get(c.id).length, "élève")].join(" · "))),
+        h("span", { class: "chevron" }, "›")))))) : null;
 
   return {
     titre: "Trombino",
     actionHaut: h("a", { class: "btn-rond", href: "#/confidentialite", "aria-label": "Confidentialité" }, "🔒"),
-    contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste,
+    contenu: h("div", {}, resume, h("h2", { class: "section" }, "Classes"), liste, anciennes,
       rappelSauvegarde(quotas.reglages, eleves.length),
       h("nav", { class: "liens-bas" },
         h("a", { href: "#/statistiques" }, "📊 Statistiques"),

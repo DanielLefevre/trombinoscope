@@ -130,16 +130,19 @@ const tuile = (valeur, libelle) => h("div", { class: "stat" }, h("strong", {}, v
 export async function ecranStatistiques() {
   const classes = trierClasses(await db.listeClasses());
   if (filtre !== "tout" && !classes.some((c) => c.id === filtre)) filtre = "tout";
-  let [revisions, eleves] = await Promise.all([db.toutesRevisions(), db.tousEleves()]);
+  let [revisions, eleves] = await Promise.all([db.toutesRevisions(),
+    filtre === "tout" ? db.elevesActifs() : db.elevesDeClasse(filtre)]);
+  // Historique : celui des élèves concernés (il suit l'élève quand il change de classe).
   if (filtre !== "tout") {
-    revisions = revisions.filter((r) => r.classeId === filtre);
-    eleves = eleves.filter((e) => e.classeId === filtre);
+    const ids = new Set(eleves.map((e) => e.id));
+    revisions = revisions.filter((r) => ids.has(r.eleveId));
   }
   const st = calculer(revisions, eleves);
 
   const choix = h("select", { class: "champ", "aria-label": "Classe" },
-    h("option", { value: "tout" }, "Toutes les classes"),
-    classes.map((c) => h("option", { value: c.id }, c.nom)));
+    h("option", { value: "tout" }, "Toutes les classes de cette année"),
+    classes.filter((c) => !c.archive).map((c) => h("option", { value: c.id }, c.nom)),
+    classes.filter((c) => c.archive).map((c) => h("option", { value: c.id }, `${c.nom} (${c.archive})`)));
   choix.value = filtre;
   choix.addEventListener("change", () => { filtre = choix.value; rafraichir(); });
 

@@ -5,6 +5,7 @@ import { quotasDuJour, borner, DEFAUTS } from "../reglages.js";
 import { creerSauvegarde, partagerFichier, lireFichier, ouvrirChiffre, restaurer, ErreurSauvegarde } from "../sauvegarde.js";
 import { h, feuille, formulaire, confirmer, toast } from "../ui.js";
 import { aller, rafraichir } from "../routeur.js";
+import { archiverClassesActuelles } from "./annee.js";
 
 const dateLongue = (ms) => new Date(ms).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const taille = (octets) => octets < 1e6 ? `${Math.max(1, Math.round(octets / 1e3))} ko` : `${(octets / 1e6).toFixed(1).replace(".", ",")} Mo`;
@@ -40,6 +41,63 @@ function compteur({ cle, valeur, pas, libelle, aide, utilise }) {
       entree,
       h("button", { type: "button", class: "btn pas", "aria-label": `${libelle} : plus ${pas}`, onclick: () => fixer(actuel + pas) }, "+")),
     h("p", { class: "petit" }, aide), etat);
+}
+
+// ————— Sauvegarde guidée dans une fenêtre (proposée avant un import) —————
+// Renvoie true si le fichier a été enregistré.
+export async function assistantSauvegarde() {
+  const protege = h("input", { type: "checkbox", checked: true });
+  const ok = await feuille({
+    titre: "Sauvegarde",
+    message: "Classes, photos, progression et historique, dans un fichier à garder dans « Sur mon iPhone ».",
+    contenu: h("label", { class: "case" }, protege, h("span", {}, "Protéger par un mot de passe (recommandé)")),
+    actions: [{ texte: "Continuer", style: "principal" }],
+  });
+  if (!ok) return false;
+  let mdp = "";
+  if (protege.checked) {
+    const v = await formulaire({
+      titre: "Mot de passe de la sauvegarde",
+      champs: [
+        { nom: "mdp", libelle: "Mot de passe", type: "password" },
+        { nom: "conf", libelle: "Confirmer", type: "password" },
+      ],
+      valider: "Continuer",
+    });
+    if (!v) return false;
+    if (v.mdp.length < 4) { toast("Mot de passe trop court (4 caractères minimum)"); return false; }
+    if (v.mdp !== v.conf) { toast("Les deux mots de passe sont différents"); return false; }
+    mdp = v.mdp;
+  }
+  let s;
+  try {
+    s = await creerSauvegarde(mdp);
+  } catch (e) {
+    console.error(e);
+    toast("La sauvegarde n'a pas pu être préparée.");
+    return false;
+  }
+  // Le partage doit partir directement du toucher (exigence d'iOS) : bouton dans la fenêtre.
+  return !!(await feuille({
+    titre: "Fichier prêt",
+    message: `${pluriel(s.classes, "classe")}, ${pluriel(s.eleves, "élève")} (${taille(s.fichier.size)})` + (s.chiffre ? ", protégé par mot de passe." : "."),
+    contenu: (fermer) => h("div", {},
+      h("ol", { class: "etapes" },
+        h("li", {}, "Touchez « Enregistrer le fichier »."),
+        h("li", {}, "Choisissez « Enregistrer dans Fichiers »."),
+        h("li", {}, "Choisissez « Sur mon iPhone », puis « Enregistrer ».")),
+      h("button", {
+        type: "button", class: "btn principal large",
+        onclick: async () => {
+          try {
+            if (await partagerFichier(s.fichier)) { toast("Sauvegarde enregistrée"); fermer(true); }
+          } catch (e) {
+            console.error(e);
+            toast("Le fichier n'a pas pu être enregistré.");
+          }
+        },
+      }, "📤 Enregistrer le fichier")),
+  }));
 }
 
 // ————— Restauration (aussi proposée sur l'accueil vide) —————
@@ -184,6 +242,13 @@ export async function ecranReglages() {
         compteur({ cle: "revisionsParJour", valeur: r.revisionsParJour, pas: 10, libelle: "Révisions par jour", utilise: q.faits.revisions,
           aide: "Au-delà, les révisions sont reportées au lendemain (les plus en retard passent d'abord)." }),
         h("button", { type: "button", class: "btn lien", onclick: remettreParDefaut }, "Rétablir les valeurs par défaut")),
+
+      h("h2", { class: "section" }, "Année scolaire"),
+      h("section", { class: "carte" },
+        h("p", {}, "À la rentrée, avant d'importer les nouveaux trombinoscopes : les classes actuelles passent dans « Années précédentes » et ne sont plus révisées. " +
+          "Les élèves retrouvés dans les nouveaux PDF changent de classe en gardant leur progression. Rien n'est supprimé."),
+        h("button", { type: "button", class: "btn large", onclick: async () => { if (await archiverClassesActuelles()) rafraichir(); } },
+          "🎓 Archiver les classes actuelles…")),
 
       h("h2", { class: "section" }, "Sauvegarde"),
       h("section", { class: "carte" },
