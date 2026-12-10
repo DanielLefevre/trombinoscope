@@ -61,6 +61,13 @@ def visage(rng, w=300, h=400):
     d.arc([cx - 30, my - 20, cx + 30, my + 15], 20, 160, fill=(150, 50, 50), width=5)
     return im
 
+def silhouette(w=300, h=400):
+    """Image « pas de photo » : la même silhouette grise pour tous les élèves concernés."""
+    im = Image.new("RGB", (w, h), (225, 225, 228)); d = ImageDraw.Draw(im)
+    d.ellipse([w * .3, h * .18, w * .7, h * .5], fill=(175, 175, 180))
+    d.ellipse([w * .12, h * .56, w * .88, h * 1.2], fill=(175, 175, 180))
+    return im
+
 def eleves(rng, n):
     vus, res = set(), []
     while len(res) < n:
@@ -109,7 +116,7 @@ def disposition(nb_pages, deux_par_feuille):
     oy = (W - H * k) / 2
     return (H, W), [(i // 2, (i % 2) * H / 2, k, oy) for i in range(nb_pages)]
 
-def pdf_texte(chemin, classe, prof, liste, rng, deux_par_feuille=False):
+def pdf_texte(chemin, classe, prof, liste, rng, deux_par_feuille=False, sans_photo=(), case_vide=()):
     """PDF « normal » : photos en images + noms en vrai texte."""
     W, H = A4
     pp = pages(liste)
@@ -126,10 +133,13 @@ def pdf_texte(chemin, classe, prof, liste, rng, deux_par_feuille=False):
         if n == 0:
             c.setFont("DVB", 13)
             c.drawCentredString(W / 2, H - H * M_TOP / 2 - 4, titre(classe, prof))
-        for (x, y, cw, ch), (nom, pre) in zip(cases(W, H), eleves_page):
+        for i_case, ((x, y, cw, ch), (nom, pre)) in enumerate(zip(cases(W, H), eleves_page)):
             pw = cw * 0.55; ph = pw * 4 / 3
-            buf = io.BytesIO(); visage(rng).save(buf, "JPEG", quality=85); buf.seek(0)
-            c.drawImage(ImageReader(buf), x + (cw - pw) / 2, y + ch - ph - 4, pw, ph)
+            rang = n * COLS * ROWS + i_case
+            image = silhouette() if rang in sans_photo else visage(rng)
+            if rang not in case_vide:
+                buf = io.BytesIO(); image.save(buf, "JPEG", quality=85); buf.seek(0)
+                c.drawImage(ImageReader(buf), x + (cw - pw) / 2, y + ch - ph - 4, pw, ph)
             c.setFont("DV", TAILLE_NOM)
             for i, l in enumerate(lignes_nom(f"{nom} {pre}", cw * 0.94)):
                 c.drawCentredString(x + cw / 2, y + ch - ph - 14 - i * 9, l)
@@ -181,7 +191,8 @@ if __name__ == "__main__":
     pdf_texte(os.path.join(out, "faux-trombi-4B.pdf"), "4B", "Mme LAMBERTIN", l4b, rng)
     attendu = {"faux-trombi-4B.pdf": {"classe": "4B", "prof": "Mme LAMBERTIN", "noms": [f"{n} {p}" for n, p in l4b]}}
     l3a = eleves(rng, 27); l3a[8] = ("LE GOFF-KERHERVÉ", "Anne-Sophie")
-    pdf_texte(os.path.join(out, "faux-trombi-3A.pdf"), "3A", "M. CORBELLINI", l3a, rng)
+    # 3A : trois élèves avec la silhouette « pas de photo » et un élève sans aucune image (comme sur École Directe).
+    pdf_texte(os.path.join(out, "faux-trombi-3A.pdf"), "3A", "M. CORBELLINI", l3a, rng, sans_photo={5, 12, 20}, case_vide={23})
     l5c = eleves(rng, 34)
     pdf_scanne(os.path.join(out, "faux-trombi-5C-scanne.pdf"), "5C", "Mme VERNOUILLET", l5c, rng, dpi=200)
     attendu["faux-trombi-3A.pdf"] = {"classe": "3A", "prof": "M. CORBELLINI", "noms": [f"{n} {p}" for n, p in l3a]}

@@ -266,3 +266,8 @@ img { -webkit-touch-callout: none; -webkit-user-drag: none; } /* pas de menu « 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+button.btn-rond { border: 0; color: var(--texte); font: inherit; font-size: 24px; font-weight: 700; line-height: 1; }
+.mini-grille { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; max-height: 45vh; overflow-y: auto; }
+.mini-grille .tuile-nom { font-size: 12px; }
+.vignette.photo-vide, .photo-seance.photo-vide, .grande.photo-vide { font-size: 48px; }
+.sans-photo-etiquette { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--orange); }

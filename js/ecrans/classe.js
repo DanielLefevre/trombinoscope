@@ -1,6 +1,7 @@
 // Détail d'une classe : élèves, modification de la classe, suppression.
 import * as db from "../db.js";
-import { stats, trierEleves, pluriel, nomAffiche, estDu } from "../modele.js";
+import { stats, trierEleves, pluriel, nomAffiche, estDu, PROGRESSION_ZERO } from "../modele.js";
+import { elevesSansPhoto } from "../photos.js";
 import { h, photo, feuille, formulaire, confirmer, toast } from "../ui.js";
 import { aller, rafraichir } from "../routeur.js";
 
@@ -15,6 +16,7 @@ export async function ecranClasse(id) {
       titre: c.nom,
       actions: [
         { texte: "Renommer la classe", valeur: "renommer" },
+        { texte: "Supprimer les élèves sans photo", valeur: "sansphoto" },
         { texte: "Remettre la progression à zéro", valeur: "zero" },
         { texte: "Supprimer la classe", valeur: "supprimer", style: "danger" },
       ],
@@ -32,9 +34,21 @@ export async function ecranClasse(id) {
       const ok = await confirmer("Remettre à zéro ?",
         `Les ${pluriel(eleves.length, "élève")} redeviendront des cartes nouvelles.`, "Remettre à zéro");
       if (ok) {
-        await db.enregistrerEleves(eleves.map((e) => ({ ...e, vu: false, rep: 0, ef: 2.5, ivl: 0, due: null })));
+        await db.modifierEleves(eleves.map((e) => [e.id, PROGRESSION_ZERO]));
         toast("Progression remise à zéro"); rafraichir();
       }
+    } else if (choix === "sansphoto") {
+      const ids = await elevesSansPhoto(eleves);
+      const concernes = eleves.filter((e) => ids.has(e.id));
+      if (!concernes.length) { toast("Tous les élèves de cette classe ont une photo"); return; }
+      const ok = await feuille({
+        titre: `${pluriel(concernes.length, "élève")} sans photo`,
+        message: "Case vide ou silhouette identique. Vérifiez la liste : ces élèves seront supprimés.",
+        contenu: h("ul", { class: "grille mini-grille" }, concernes.map((e) =>
+          h("li", {}, h("div", { class: "tuile" }, photo(e.photo, "vignette"), h("span", { class: "tuile-nom" }, nomAffiche(e)))))),
+        actions: [{ texte: `Supprimer ces ${concernes.length} élèves`, style: "danger" }],
+      });
+      if (ok) { await db.supprimerEleves(concernes.map((e) => e.id)); toast(pluriel(concernes.length, "élève supprimé", "élèves supprimés")); rafraichir(); }
     } else if (choix === "supprimer") {
       const ok = await confirmer(`Supprimer ${c.nom} ?`,
         `La classe, ses ${pluriel(eleves.length, "photo")} et la progression seront effacées de l'iPhone.`);

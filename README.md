@@ -29,6 +29,7 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
   - 😐 Difficile, 🙂 Bien, 😎 Facile : chaque bouton indique dans combien de temps l'élève reviendra.
   
   « ↶ » annule la dernière réponse. La séance se termine quand chaque élève a obtenu au moins « Difficile ».
+- **Élèves sans photo** (case vide ou silhouette « pas de photo ») : ils sont signalés dans l'aperçu, avec un bouton pour tous les retirer. Dans une classe : Modifier → « Supprimer les élèves sans photo ». Pendant une séance : ⋯ → Supprimer.
 - **Corriger ou supprimer** : touchez une classe, puis un élève. « Modifier » permet de renommer la classe, de remettre sa progression à zéro ou de la supprimer.
 - **Attention** : supprimer l'icône Trombino de l'écran d'accueil efface toutes les données.
 
@@ -57,6 +58,7 @@ node tests/serveur.js 8766 &                 # serveur de test avec le verrou su
 node tests/serveur.js 8767 --sans-verrou &   # serveur simple, comme GitHub Pages
 node tests/parcours-import.js                # import, aperçu, fusion, OCR hors connexion
 node tests/parcours-seance.js                # séances, repassages, résultats
+node tests/parcours-corrections.js           # photos (ancien format, repassage), panne d'écriture, élèves sans photo
 node tests/verrou.js http://localhost:8766   # tentatives réelles d'envoi : toutes bloquées
 node tests/verrou.js http://localhost:8767
 ```

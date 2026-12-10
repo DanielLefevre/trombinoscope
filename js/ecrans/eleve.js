@@ -16,7 +16,7 @@ export async function ecranEleve(id) {
   async function enregistrer() {
     const p = prenom.value.trim(), n = nom.value.trim();
     if (!p && !n) { toast("Indiquez au moins un prénom ou un nom"); return; }
-    await db.enregistrerEleve({ ...e, prenom: p, nom: n });
+    await db.modifierEleve(e.id, { prenom: p, nom: n });
     toast("Enregistré");
     aller(retour);
   }

@@ -5,6 +5,7 @@ import { importEnCours } from "../import/etat.js";
 import { classeExistante, enregistrerImport } from "../import/enregistrer.js";
 import { pluriel, separerNom, nomAffiche } from "../modele.js";
 import { boutonChoisirPdf } from "./import.js";
+import { elevesSansPhoto } from "../photos.js";
 
 export async function ecranApercu() {
   const brouillons = importEnCours.brouillons;
@@ -90,7 +91,14 @@ async function sectionClasse(b) {
   const champProf = h("input", { class: "champ", type: "text", value: b.prof, autocomplete: "off", spellcheck: "false", placeholder: "Mme Dupont" });
   champProf.addEventListener("input", () => { b.prof = champProf.value; });
 
+  // Élèves sans vraie photo (case vide ou silhouette identique) : signalés, et retirables d'un coup.
+  const sans = await elevesSansPhoto(b.eleves.map((e, i) => ({ id: i, photo: e.photo })));
+  b.eleves.forEach((e, i) => { if (sans.has(i)) { e.sansPhoto = true; e.aVerifier = true; } });
   const tuiles = b.eleves.map((e) => tuileEleve(e, majCompte));
+  const boutonSans = sans.size ? h("button", {
+    type: "button", class: "btn large",
+    onclick: () => { b.eleves.forEach((e) => { if (e.sansPhoto && !e.retire) e.basculer(true); }); boutonSans.disabled = true; },
+  }, `Retirer les ${pluriel(sans.size, "élève")} sans photo`) : null;
   majCompte();
   await majAvis();
 
@@ -99,7 +107,7 @@ async function sectionClasse(b) {
       h("p", { class: "petit fichier" }, `📄 ${b.fichier} · ${pluriel(b.pages, "page")}`),
       h("label", {}, h("span", {}, "Classe"), champClasse),
       h("label", {}, h("span", {}, "Professeur principal"), champProf),
-      avis, compte),
+      avis, compte, boutonSans),
     b.eleves.length ? h("ul", { class: "grille-apercu" }, tuiles)
       : h("p", { class: "carte" }, "Aucun élève trouvé dans ce fichier. Vérifiez qu'il s'agit bien d'un trombinoscope École Directe."),
   );
@@ -114,7 +122,8 @@ function tuileEleve(e, majCompte) {
   const li = h("li", { class: "tuile-apercu" + (e.aVerifier ? " douteux" : "") + (e.retire ? " retiree" : "") },
     h("div", { class: "cadre-photo" }, photo(e.photo, "vignette"), retirer,
       h("button", { type: "button", class: "retablir", onclick: () => basculer(false) }, "Rétablir")),
-    champ, affichage);
+    champ, affichage,
+    e.sansPhoto ? h("span", { class: "sans-photo-etiquette" }, "Photo absente ?") : null);
   function basculer(retire) {
     e.retire = retire;
     li.classList.toggle("retiree", retire);
@@ -122,6 +131,7 @@ function tuileEleve(e, majCompte) {
     majCompte();
   }
   retirer.addEventListener("click", () => basculer(true));
+  e.basculer = basculer;
   champ.disabled = e.retire;
   majAffichage();
   return li;

@@ -1,5 +1,7 @@
 // Outils d'interface : création d'éléments, photos, fenêtres en bas d'écran, messages.
 
+import { enBlob } from "./photos.js";
+
 // h("div", { class: "x", onclick: fn }, enfant1, enfant2…) — le texte est toujours inséré tel quel (jamais interprété).
 export function h(tag, attrs = {}, ...enfants) {
   const el = document.createElement(tag);
@@ -31,8 +33,15 @@ export function nouvelEcranPhotos() {
   urls = [];
   return () => { for (const u of anciennes) URL.revokeObjectURL(u); };
 }
-export const photo = (blob, classe = "photo") =>
-  blob ? h("img", { class: classe, src: urlPhoto(blob), alt: "" }) : h("div", { class: classe + " photo-vide" }, "?");
+// Affiche une photo (données stockées ou Blob). Si elle est absente ou illisible : silhouette grise.
+export function photo(donnees, classe = "photo") {
+  const vide = () => h("div", { class: classe + " photo-vide", "aria-label": "Pas de photo" }, "👤");
+  const blob = enBlob(donnees);
+  if (!blob) return vide();
+  const img = h("img", { class: classe, src: urlPhoto(blob), alt: "" });
+  img.addEventListener("error", () => img.replaceWith(vide()), { once: true });
+  return img;
+}
 
 // Fenêtre en bas d'écran avec des choix. Renvoie la valeur du choix, ou null si annulé.
 export function feuille({ titre, message, actions = [], annuler = "Annuler", contenu = null }) {

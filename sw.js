@@ -13,6 +13,7 @@ const FICHIERS = [
   "js/db.js",
   "js/exemple.js",
   "js/modele.js",
+  "js/photos.js",
   "js/routeur.js",
   "js/seance.js",
   "js/sm2.js",

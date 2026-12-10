@@ -1,9 +1,9 @@
 // Écran « Séance » : photo → toucher pour révéler le nom → 4 réponses avec le prochain intervalle.
 import * as db from "../db.js";
-import { jourActuel, nomAffiche, pluriel } from "../modele.js";
+import { jourActuel, nomAffiche, pluriel, progression } from "../modele.js";
 import { REPONSES, texteIntervalle } from "../sm2.js";
-import { creerSeance, carteCourante, enRepassage, estFinie, repondre, apercuReponse, instantane, restaurer } from "../seance.js";
-import { h, photo, confirmer, toast } from "../ui.js";
+import { creerSeance, carteCourante, enRepassage, estFinie, repondre, apercuReponse, instantane, restaurer, retirerCarte } from "../seance.js";
+import { h, photo, confirmer, toast, feuille } from "../ui.js";
 import { aller } from "../routeur.js";
 
 // Remplace le contenu d'un élément en ignorant les éléments absents.
@@ -50,6 +50,35 @@ export async function ecranSeance(portee) {
     if (ok) terminer(false);
   }
 
+  // Menu ⋯ (toujours accessible, même pendant le choix d'une réponse).
+  async function menu() {
+    const e = carteCourante(s);
+    const choix = await feuille({
+      titre: "Séance",
+      actions: [
+        e ? { texte: `Supprimer ${nomAffiche(e)}`, valeur: "supprimer", style: "danger" } : null,
+        { texte: "Terminer la séance", valeur: "terminer" },
+      ].filter(Boolean),
+    });
+    if (choix === "terminer") terminer(s.reussis.size === s.total);
+    if (choix === "supprimer") {
+      const ok = await confirmer(`Supprimer ${nomAffiche(e)} ?`,
+        "Par exemple un élève sans photo. Sa fiche et sa progression seront effacées de l'iPhone.");
+      if (!ok) return;
+      try {
+        await db.supprimerEleve(e.id);
+      } catch (err) {
+        console.error(err);
+        toast("La suppression n'a pas pu être enregistrée.");
+        return;
+      }
+      retirerCarte(s, e.id);
+      historique.length = 0;
+      toast("Élève supprimé");
+      if (estFinie(s)) terminer(true); else afficherCarte();
+    }
+  }
+
   function majProgression() {
     const n = s.reussis.size;
     compteur.textContent = `${enRepassage(s) ? "🔄" : "✓"} ${n} / ${s.total}`;
@@ -94,13 +123,17 @@ export async function ecranSeance(portee) {
     occupe = true;
     const copie = { etat: instantane(s), eleve: carteCourante(s) };
     try {
-      await db.enregistrerEleve(repondre(s, cle)); // enregistré tout de suite : rien n'est perdu si on quitte
+      // Seule la progression est enregistrée (jamais la photo) ; tout de suite, pour ne rien perdre si on quitte.
+      const maj = repondre(s, cle);
+      await db.modifierEleve(maj.id, progression(maj));
       historique.push(copie);
       if (historique.length > 20) historique.shift();
     } catch (e) {
       console.error(e);
       restaurer(s, copie.etat);
-      toast("Impossible d'enregistrer la réponse (espace de l'iPhone plein ?)");
+      toast(e?.name === "QuotaExceededError"
+        ? "Espace insuffisant sur l'iPhone : la réponse n'a pas été enregistrée."
+        : "La réponse n'a pas pu être enregistrée. Réessayez, ou ⋯ → Terminer.");
       return;
     } finally {
       occupe = false;
@@ -113,9 +146,13 @@ export async function ecranSeance(portee) {
     if (!copie || occupe) return;
     occupe = true;
     try {
-      await db.enregistrerEleve(copie.eleve); // l'élève retrouve sa progression d'avant
+      await db.modifierEleve(copie.eleve.id, progression(copie.eleve)); // l'élève retrouve sa progression d'avant
       restaurer(s, copie.etat);
       toast("Dernière réponse annulée");
+    } catch (e) {
+      console.error(e);
+      historique.push(copie);
+      toast("L'annulation n'a pas pu être enregistrée.");
     } finally {
       occupe = false;
     }
@@ -127,6 +164,7 @@ export async function ecranSeance(portee) {
 
   return {
     titre: titre, compact: true,
+    actionHaut: h("button", { type: "button", class: "btn-rond", onclick: menu, "aria-label": "Menu de la séance" }, "⋯"),
     contenu: h("div", { class: "seance" }, h("div", { class: "progression" }, jauge, compteur), zonePhoto, zoneNom),
     barre: [bas],
   };

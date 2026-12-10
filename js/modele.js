@@ -21,6 +21,10 @@ export function nouvelEleve({ classeId, nom = "", prenom = "", photo = null }) {
   };
 }
 
+// Champs de progression d'un élève (les seuls modifiés pendant une séance).
+export const progression = (e) => ({ vu: e.vu, rep: e.rep, ef: e.ef, ivl: e.ivl, due: e.due, revuLe: e.revuLe ?? null });
+export const PROGRESSION_ZERO = { vu: false, rep: 0, ef: 2.5, ivl: 0, due: null, revuLe: null };
+
 export function nouvelleClasse({ nom, prof = "" }) {
   return { id: crypto.randomUUID(), nom, prof, creeLe: Date.now() };
 }

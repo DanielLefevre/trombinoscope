@@ -73,3 +73,10 @@ export function instantane(s) {
 export function restaurer(s, copie) {
   Object.assign(s, copie);
 }
+
+// Retire un élève de la séance (supprimé pendant la révision).
+export function retirerCarte(s, id) {
+  s.file = s.file.filter((x) => x !== id);
+  if (s.cartes.delete(id)) s.total--;
+  s.reussis.delete(id); s.rates.delete(id); s.premieres.delete(id); s.nouvelles.delete(id);
+}
