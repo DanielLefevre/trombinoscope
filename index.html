@@ -25,47 +25,10 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<div id="app">
-  <header class="barre">
-    <h1>Trombino</h1>
-  </header>
-
-  <main class="contenu">
-    <section class="carte">
-      <p class="grand">Bonjour 👋</p>
-      <p>Ceci est l'étape 0 : l'app s'installe et fonctionne sans connexion.
-         Les vrais écrans arrivent à l'étape suivante.</p>
-    </section>
-
-    <section class="carte">
-      <h2>Vérifications</h2>
-      <ul class="verifs" id="verifs">
-        <li data-v="installee"><span class="etat">…</span> Ouverte depuis l'écran d'accueil</li>
-        <li data-v="horsligne"><span class="etat">…</span> Prête à fonctionner hors connexion</li>
-        <li data-v="verrou"><span class="etat">…</span> Envoi de données bloqué</li>
-        <li data-v="stockage"><span class="etat">…</span> Stockage local durable</li>
-      </ul>
-      <p class="petit" id="stockage-detail"></p>
-    </section>
-
-    <section class="carte">
-      <h2>Faux trombinoscopes de test</h2>
-      <p class="petit">Documents fictifs (visages dessinés, noms inventés).
-         Ouvrez-en un, puis Partager → « Enregistrer dans Fichiers ».</p>
-      <ul class="liens">
-        <li><a href="demo/faux-trombi-4B.pdf" target="_blank">4e B — 33 élèves, 2 pages</a></li>
-        <li><a href="demo/faux-trombi-3A.pdf" target="_blank">3e A — 27 élèves</a></li>
-        <li><a href="demo/faux-trombi-5C-scanne.pdf" target="_blank">5e C — scanné (sans texte)</a></li>
-      </ul>
-    </section>
-  </main>
-
-  <div class="bandeau" id="maj" hidden>
-    <span>Nouvelle version disponible</span>
-    <button type="button" id="maj-btn">Mettre à jour</button>
-  </div>
-
-  <footer class="pied">Version <span id="version"></span></footer>
+<div id="app"></div>
+<div class="bandeau" id="maj" hidden>
+  <span>Nouvelle version disponible</span>
+  <button type="button" id="maj-btn">Mettre à jour</button>
 </div>
 </body>
 </html>

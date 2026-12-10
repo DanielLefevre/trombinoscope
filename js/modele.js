@@ -1,0 +1,73 @@
+// Règles communes : élèves, noms, dates, statistiques.
+
+export const NOUVELLES_PAR_SEANCE = 5;
+
+// Jour actuel (numéro de jour, heure locale). Les échéances de révision sont des numéros de jour.
+export function jourActuel(date = new Date()) {
+  return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
+}
+
+export function nouvelEleve({ classeId, nom = "", prenom = "", photo = null }) {
+  return {
+    id: crypto.randomUUID(),
+    classeId, nom, prenom, photo,
+    // Progression (répétition espacée SM-2)
+    vu: false,   // déjà révisé au moins une fois ?
+    rep: 0,      // nombre de réussites d'affilée
+    ef: 2.5,     // facilité
+    ivl: 0,      // intervalle actuel, en jours
+    due: null,   // jour de la prochaine révision
+    creeLe: Date.now(),
+  };
+}
+
+export function nouvelleClasse({ nom, prof = "" }) {
+  return { id: crypto.randomUUID(), nom, prof, creeLe: Date.now() };
+}
+
+export const nomAffiche = (e) => [e.prenom, e.nom].filter(Boolean).join(" ") || "Sans nom";
+
+const collation = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+export const comparerTexte = (a, b) => collation.compare(a, b);
+export const trierEleves = (liste) =>
+  liste.sort((a, b) => comparerTexte(a.nom, b.nom) || comparerTexte(a.prenom, b.prenom));
+export const trierClasses = (liste) => liste.sort((a, b) => comparerTexte(a.nom, b.nom));
+
+// « DUPONT-MARTIN Marie Anne » → nom « DUPONT-MARTIN », prénom « Marie Anne ».
+// Les mots tout en majuscules forment le nom de famille.
+export function separerNom(texte) {
+  const mots = texte.trim().split(/\s+/).filter(Boolean);
+  const estMaj = (m) => /\p{L}/u.test(m) && m === m.toLocaleUpperCase("fr") && m.replace(/[^\p{L}]/gu, "").length > 1;
+  const nom = mots.filter(estMaj);
+  const prenom = mots.filter((m) => !estMaj(m));
+  if (!nom.length || !prenom.length) return { nom: "", prenom: mots.join(" ") };
+  return { nom: nom.join(" "), prenom: prenom.join(" ") };
+}
+
+// Clé de comparaison pour reconnaître un même élève (sans accents ni majuscules).
+export const cleNom = (e) =>
+  `${e.nom} ${e.prenom}`.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+
+export const estDu = (e, jour = jourActuel()) => e.vu && e.due != null && e.due <= jour;
+export const estMaitrise = (e) => e.vu && e.ivl >= 21;
+
+export function stats(eleves, jour = jourActuel()) {
+  let dus = 0, nouveaux = 0, maitrises = 0;
+  for (const e of eleves) {
+    if (!e.vu) nouveaux++;
+    else if (estDu(e, jour)) dus++;
+    if (estMaitrise(e)) maitrises++;
+  }
+  return { total: eleves.length, dus, nouveaux, maitrises, aReviser: dus + Math.min(NOUVELLES_PAR_SEANCE, nouveaux) };
+}
+
+export function decrireProgression(e, jour = jourActuel()) {
+  if (!e.vu) return "Pas encore révisé";
+  const ecart = e.due - jour;
+  const quand = ecart <= 0 ? "à revoir aujourd'hui"
+    : ecart === 1 ? "prochaine révision demain"
+    : `prochaine révision dans ${ecart} jours`;
+  return `${estMaitrise(e) ? "Maîtrisé" : "En cours d'apprentissage"} · ${quand}`;
+}
+
+export const pluriel = (n, un, plusieurs = un + "s") => `${n} ${n > 1 ? plusieurs : un}`;
