@@ -17,6 +17,7 @@ export async function ecranClasse(id) {
     const choix = await feuille({
       titre: c.nom,
       actions: [
+        c.archive ? null : { texte: c.prioritaire ? "Ne plus apprendre en premier" : "⭐ Apprendre en premier", valeur: "priorite" },
         { texte: "Renommer la classe", valeur: "renommer" },
         c.archive ? { texte: "Réactiver la classe (à réviser)", valeur: "reactiver" } : { texte: "Archiver la classe", valeur: "archiver" },
         { texte: "Supprimer les élèves sans photo", valeur: "sansphoto" },
@@ -24,7 +25,11 @@ export async function ecranClasse(id) {
         { texte: "Supprimer la classe", valeur: "supprimer", style: "danger" },
       ].filter(Boolean),
     });
-    if (choix === "renommer") {
+    if (choix === "priorite") {
+      await db.enregistrerClasse({ ...c, prioritaire: !c.prioritaire });
+      toast(c.prioritaire ? "Classe remise dans l'ordre normal" : "Ses élèves seront les premiers nouveaux présentés");
+      rafraichir();
+    } else if (choix === "renommer") {
       const v = await formulaire({
         titre: "Modifier la classe",
         champs: [
@@ -73,7 +78,7 @@ export async function ecranClasse(id) {
 
   return {
     titre: c.nom,
-    sousTitre: [c.prof, c.archive].filter(Boolean).join(" · "),
+    sousTitre: [c.prof, c.archive || (c.prioritaire ? "⭐ à apprendre en premier" : "")].filter(Boolean).join(" · "),
     contenu: h("div", {},
       h("p", { class: "petit infos" },
         `${pluriel(s.total, "élève")} · ${s.nouveaux} nouveaux · ${s.dus} à revoir · ${s.maitrises} maîtrisés`),

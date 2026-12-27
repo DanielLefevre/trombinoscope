@@ -2,6 +2,7 @@
 //
 // - Cartes de la séance : celles à revoir aujourd'hui (les plus en retard d'abord, dans la limite
 //   de révisions du jour) + des nouvelles (dans la limite du jour), dans un ordre mélangé.
+// - Les nouvelles viennent d'abord des classes marquées « à apprendre en premier ».
 // - « Raté » : la carte revient 3 à 5 cartes plus loin (repassage 🔄).
 // - Une carte quitte la séance dès qu'elle obtient au moins « Difficile ».
 // - La séance se termine quand toutes les cartes l'ont quittée.
@@ -18,11 +19,15 @@ export function melanger(liste, alea = Math.random) {
   return t;
 }
 
-export function creerSeance(eleves, jour, { nouvelles = Infinity, revisions = Infinity, alea = Math.random } = {}) {
+export function creerSeance(eleves, jour, { nouvelles = Infinity, revisions = Infinity, prioritaires = new Set(), alea = Math.random } = {}) {
   const dus = melanger(eleves.filter((e) => estDu(e, jour)), alea)
     .sort((a, b) => a.due - b.due)
     .slice(0, revisions);
-  const nouveaux = melanger(eleves.filter((e) => !e.vu), alea).slice(0, nouvelles);
+  const jamaisVus = melanger(eleves.filter((e) => !e.vu), alea);
+  const nouveaux = [
+    ...jamaisVus.filter((e) => prioritaires.has(e.classeId)),
+    ...jamaisVus.filter((e) => !prioritaires.has(e.classeId)),
+  ].slice(0, nouvelles);
   const cartes = melanger([...dus, ...nouveaux], alea);
   return {
     jour,

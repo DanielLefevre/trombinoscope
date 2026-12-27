@@ -42,7 +42,7 @@ const URL0 = "http://localhost:8766/";
 
   let vues = 0, repassage = false, captureRepassage = false;
   while (await p.$(".zone-photo")) {
-    await p.click("text=Afficher le nom"); await p.waitForTimeout(120);
+    await p.click("text=Afficher le prénom"); await p.waitForTimeout(120);
     const nom = await p.textContent(".nom-prenom");
     if (nom === nomRate) {
       repassage = (await p.textContent(".compteur")).startsWith("🔄") && !!(await p.$("text=🔄 Repassage"));

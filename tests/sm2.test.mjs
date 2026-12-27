@@ -34,6 +34,12 @@ const s = creerSeance(eleves, jour, { nouvelles: 5 });
 ok(s.total === 8, "séance = 3 dus + 5 nouvelles (limite) = 8 cartes");
 ok(![...s.cartes.keys()].some((id) => ["N3", "N4"].includes(s.cartes.get(id).nom)), "les cartes pas encore dues sont exclues");
 
+// Classes prioritaires : leurs nouveaux passent d'abord, les autres complètent.
+const groupes = [...Array(6)].map((_, i) => nouvelEleve({ classeId: i < 2 ? "p" : "a", nom: "G" + i }));
+const sp = creerSeance(groupes, jour, { nouvelles: 3, prioritaires: new Set(["p"]) });
+const classesTirees = [...sp.cartes.values()].map((e) => e.classeId).sort().join("");
+ok(classesTirees === "app", "classe prioritaire : ses 2 nouveaux d'abord, puis 1 d'une autre → " + classesTirees);
+
 // Rater la première carte : elle doit revenir après 3 à 5 autres cartes.
 const premiere = carteCourante(s).id;
 repondre(s, "rate");

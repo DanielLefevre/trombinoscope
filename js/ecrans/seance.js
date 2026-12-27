@@ -23,7 +23,8 @@ export async function ecranSeance(portee) {
   const eleves = tout ? await db.elevesActifs() : await db.elevesDeClasse(portee);
   const jour = jourActuel();
   const quotas = await quotasDuJour(jour);
-  const s = creerSeance(eleves, jour, { nouvelles: quotas.nouveaux, revisions: quotas.revisions });
+  const prioritaires = new Set([...classes.values()].filter((c) => c.prioritaire).map((c) => c.id));
+  const s = creerSeance(eleves, jour, { nouvelles: quotas.nouveaux, revisions: quotas.revisions, prioritaires });
   const titre = tout ? "Toutes les classes" : classes.get(portee).nom;
   const retour = tout ? "#/" : `#/classe/${portee}`;
 
@@ -41,7 +42,7 @@ export async function ecranSeance(portee) {
   // Éléments de l'écran
   const compteur = h("span", { class: "compteur" });
   const jauge = h("div", { class: "jauge" }, h("div"));
-  const zonePhoto = h("button", { type: "button", class: "zone-photo", "aria-label": "Afficher le nom" });
+  const zonePhoto = h("button", { type: "button", class: "zone-photo", "aria-label": "Afficher le prénom" });
   const zoneNom = h("div", { class: "zone-nom" });
   const bas = h("div", { class: "zone-bas" });
   let occupe = false;
@@ -101,12 +102,12 @@ export async function ecranSeance(portee) {
       enRepassage(s) ? h("span", { class: "etiquette" }, "🔄 Repassage") : null,
       s.nouvelles.has(e.id) && !s.premieres.has(e.id) ? h("span", { class: "etiquette nouveau" }, "Nouveau")
         : nouvellePhoto(e) && !enRepassage(s) ? h("span", { class: "etiquette nouveau" }, "📷 Nouvelle photo") : null);
-    remplir(zoneNom, h("p", { class: "indice" }, "Qui est-ce ?"));
+    remplir(zoneNom, h("p", { class: "indice" }, "Son prénom ?"));
     zonePhoto.disabled = false;
     remplir(bas,
       h("button", { type: "button", class: "btn", onclick: quitter }, "Terminer"),
       historique.length ? h("button", { type: "button", class: "btn annuler", onclick: annuler, "aria-label": "Annuler la dernière réponse" }, "↶") : null,
-      h("button", { type: "button", class: "btn principal", onclick: reveler }, "Afficher le nom"),
+      h("button", { type: "button", class: "btn principal", onclick: reveler }, "Afficher le prénom"),
     );
   }
 
@@ -117,7 +118,8 @@ export async function ecranSeance(portee) {
     remplir(zoneNom, 
       tout ? h("p", { class: "nom-classe" }, classes.get(e.classeId)?.nom || "") : null,
       h("p", { class: "nom-prenom" }, e.prenom || nomAffiche(e)),
-      e.prenom ? h("p", { class: "nom-famille" }, e.nom) : null,
+      e.prenom && e.nom ? h("p", { class: "nom-famille" }, e.nom) : null,
+      h("p", { class: "petit" }, "La note porte sur le prénom."),
     );
     bas.replaceChildren(h("div", { class: "reponses" }, REPONSES.map((r) =>
       h("button", { type: "button", class: `reponse ${r.cle}`, onclick: () => choisir(r.cle) },

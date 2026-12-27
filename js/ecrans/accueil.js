@@ -82,7 +82,7 @@ export async function accueil() {
       h("a", { class: "ligne", href: `#/classe/${c.id}` },
         h("div", { class: "pile" }, apercu.map((e) => photo(e.photo, "mini"))),
         h("div", { class: "ligne-texte" },
-          h("div", { class: "ligne-titre" }, c.nom),
+          h("div", { class: "ligne-titre" }, c.prioritaire ? `⭐ ${c.nom}` : c.nom),
           h("div", { class: "petit" }, [c.prof, pluriel(s.total, "élève")].filter(Boolean).join(" · ")),
         ),
         s.aReviser ? h("span", { class: "pastille" }, String(s.aReviser)) : h("span", { class: "coche" }, "✓"),

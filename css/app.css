@@ -225,8 +225,8 @@ h2 { font-size: 20px; margin: 0 0 8px; }
 .zone-nom p { margin: 0; }
 .indice { color: var(--gris); font-size: 18px; padding-top: 14px; }
 .nom-classe { color: var(--gris); font-size: 14px; }
-.nom-prenom { font-size: 30px; font-weight: 700; line-height: 1.15; }
-.nom-famille { font-size: 20px; letter-spacing: .02em; }
+.nom-prenom { font-size: 34px; font-weight: 700; line-height: 1.15; }
+.nom-famille { font-size: 17px; letter-spacing: .02em; color: var(--gris); }
 .zone-bas { flex: 1; display: flex; gap: 10px; }
 .zone-bas > .btn { flex: 1 1 0; }
 .zone-bas > .btn.principal { flex-grow: 2; }
