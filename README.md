@@ -34,7 +34,7 @@ Elle s'installe sur l'écran d'accueil de l'iPhone et fonctionne sans connexion.
 - **Classes à apprendre en premier** : touchez une classe → Modifier → « ⭐ Apprendre en premier ». Les nouveaux élèves viennent d'abord de ces classes ; les révisions ne changent pas.
 - **Élèves sans photo** (case vide ou silhouette « pas de photo ») : ils sont signalés dans l'aperçu, avec un bouton pour tous les retirer. Dans une classe : Modifier → « Supprimer les élèves sans photo ». Pendant une séance : ⋯ → Supprimer.
 - **Corriger ou supprimer** : touchez une classe, puis un élève. « Modifier » permet de renommer la classe, de remettre sa progression à zéro ou de la supprimer.
-- **📊 Statistiques** (lien en bas de l'accueil) : aujourd'hui, régularité (jours d'affilée, graphique des 30 derniers jours — touchez une barre pour sa valeur), mémorisation, élèves les plus oubliés. Filtre par classe. La fiche d'un élève montre son historique.
+- **📊 Statistiques** (lien en bas de l'accueil), inspirées d'Anki : aujourd'hui, régularité (calendrier et 30 derniers jours — touchez pour la valeur), prévisions à 30 jours et date à laquelle tous les élèves auront été vus, mémorisation, rétention (déjà vus et nouveaux à part), boutons de réponse, intervalles, élèves vus par classe, élèves les plus oubliés. Filtre par classe. La fiche d'un élève montre son historique.
 - **💾 Sauvegarde** : ⚙️ Réglages → « Créer une sauvegarde » → « Enregistrer le fichier » → « Enregistrer dans Fichiers » → **Sur mon iPhone** → Enregistrer. Pour restaurer (nouvel iPhone, app réinstallée) : « Restaurer une sauvegarde… » dans les Réglages ou sur l'accueil vide. La restauration remplace toutes les données. Un rappel s'affiche sur l'accueil si la dernière sauvegarde date de plus de 30 jours.
 - **Attention** : supprimer l'icône Trombino de l'écran d'accueil efface toutes les données (d'où la sauvegarde).
 
@@ -58,6 +58,7 @@ Quand une nouvelle version est publiée, un bandeau bleu « Nouvelle version dis
 
 ```
 node tests/sm2.test.mjs                      # algorithme SM-2 et déroulement des séances
+node tests/statistiques.test.mjs             # calculs des statistiques
 node tests/audit-confidentialite.mjs         # relecture du code : aucun chemin d'envoi
 node tests/serveur.js 8766 &                 # serveur de test avec le verrou sur toutes les réponses
 node tests/serveur.js 8767 --sans-verrou &   # serveur simple, comme GitHub Pages

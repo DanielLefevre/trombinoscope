@@ -316,6 +316,31 @@ select.champ { margin: 4px 0 4px; -webkit-appearance: none; appearance: none; }
 .tableau td.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .grille .tuile .petit { display: block; font-size: 12px; }
 
+/* v1.5 — statistiques façon Anki */
+.graphe-titre.premier { margin-top: 0; }
+.calendrier { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-template-columns: repeat(18, 1fr); gap: 3px; }
+.calendrier .jour { aspect-ratio: 1; width: 100%; padding: 0; border: 0; border-radius: 3px; background: var(--trait); }
+.calendrier .n1 { background: color-mix(in srgb, var(--bleu) 30%, var(--carte)); }
+.calendrier .n2 { background: color-mix(in srgb, var(--bleu) 52%, var(--carte)); }
+.calendrier .n3 { background: color-mix(in srgb, var(--bleu) 76%, var(--carte)); }
+.calendrier .n4 { background: var(--bleu); }
+.calendrier .choisie { outline: 2px solid var(--texte); }
+.etat-cartes { display: flex; gap: 2px; height: 14px; margin-bottom: 12px; border-radius: 4px; overflow: hidden; }
+.etat-cartes span { min-width: 4px; flex-basis: 0; }
+.etat-cartes .maitrise { background: var(--bleu); }
+.etat-cartes .encours { background: color-mix(in srgb, var(--bleu) 45%, var(--carte)); }
+.etat-cartes .jamais { background: var(--trait); }
+.retention th { font-size: 14px; font-weight: 600; text-align: right; color: var(--gris); }
+.rangs { list-style: none; margin: 0; padding: 0; }
+.rangs li { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.rang-libelle { flex: 0 0 112px; }
+.rang-piste { flex: 1; height: 10px; }
+.rang-barre { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--bleu); }
+.rang-barre.rate { background: var(--rouge); }
+.rang-barre.difficile { background: var(--orange); }
+.rang-barre.bien { background: var(--vert); }
+.rang-nombre { flex: 0 0 36px; text-align: right; font-variant-numeric: tabular-nums; }
+
 /* Historique d'un élève */
 .historique { list-style: none; margin: 8px 0 0; padding: 0; }
 .historique li { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--trait); }
