@@ -1,7 +1,7 @@
 // Écran « Statistiques », inspiré de celles d'Anki : aujourd'hui, régularité (calendrier et 30 jours),
 // prévisions, mémorisation, rétention, boutons de réponse, intervalles, classes, élèves les plus oubliés.
 import * as db from "../db.js";
-import { jourActuel, nomAffiche, pluriel, estMaitrise, estDu, trierClasses } from "../modele.js";
+import { jourActuel, nomAffiche, pluriel, estMaitrise, estDu, estAppris, trierClasses } from "../modele.js";
 import { h, photo } from "../ui.js";
 import { REPONSES } from "../sm2.js";
 import { rafraichir } from "../routeur.js";
@@ -207,9 +207,10 @@ export async function ecranStatistiques() {
     revisions = revisions.filter((r) => ids.has(r.eleveId));
   }
   const st = calculer(revisions, eleves);
-  const parClasse = filtre !== "tout" ? [] : classes.filter((c) => !c.archive).map((c) => {
+  const parClasse = classes.filter((c) => (filtre === "tout" ? !c.archive : c.id === filtre)).map((c) => {
     const el = eleves.filter((e) => e.classeId === c.id);
-    return { nom: c.nom, total: el.length, vus: el.filter((e) => e.vu).length };
+    const appris = el.filter(estAppris).length;
+    return { nom: c.nom, total: el.length, appris, taux: el.length ? Math.round((appris / el.length) * 100) : 0 };
   });
 
   const choix = h("select", { class: "champ", "aria-label": "Classe" },
@@ -295,10 +296,15 @@ export async function ecranStatistiques() {
         h("ul", { class: "rangs" }, st.intervalles.map((i) =>
           ligneBarre(i.libelle, i.n, Math.max(...st.intervalles.map((x) => x.n)))))),
 
-      parClasse.length > 1 ? [
-        h("h2", { class: "section" }, "Élèves vus par classe"),
-        h("section", { class: "carte" }, h("ul", { class: "rangs" }, parClasse.map((c) =>
-          ligneBarre(`${c.nom} (${c.total})`, c.vus, c.total))))] : null,
+      parClasse.length ? [
+        h("h2", { class: "section" }, "Appris par classe"),
+        h("section", { class: "carte" },
+          h("ul", { class: "rangs taux" }, parClasse.map((c) =>
+            h("li", {},
+              h("span", { class: "rang-libelle" }, `${c.nom} (${c.appris}/${c.total})`),
+              h("span", { class: "rang-piste" }, styler(h("span", { class: "rang-barre bien" }), { width: `${c.taux}%` })),
+              h("span", { class: "rang-nombre" }, `${c.taux} %`)))),
+          h("p", { class: "petit" }, "Appris : élève déjà révisé, dont la dernière réponse était réussie."))] : null,
 
       h("h2", { class: "section" }, "Les plus oubliés"),
       st.oublies.length

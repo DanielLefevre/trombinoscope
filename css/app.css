@@ -340,6 +340,7 @@ select.champ { margin: 4px 0 4px; -webkit-appearance: none; appearance: none; }
 .rang-barre.difficile { background: var(--orange); }
 .rang-barre.bien { background: var(--vert); }
 .rang-nombre { flex: 0 0 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.rangs.taux .rang-nombre { flex-basis: 48px; white-space: nowrap; }
 
 /* Historique d'un élève */
 .historique { list-style: none; margin: 8px 0 0; padding: 0; }

@@ -33,7 +33,20 @@ const collation = new Intl.Collator("fr", { sensitivity: "base", numeric: true }
 export const comparerTexte = (a, b) => collation.compare(a, b);
 export const trierEleves = (liste) =>
   liste.sort((a, b) => comparerTexte(a.nom, b.nom) || comparerTexte(a.prenom, b.prenom));
-export const trierClasses = (liste) => liste.sort((a, b) => comparerTexte(a.nom, b.nom));
+// Niveau d'une classe d'après son nom, pour afficher les grands en haut. 0 = non reconnu (en bas).
+const NIVEAUX = [
+  [/^(bts|prepa|sup)/, 100],
+  [/^(cm2)/, 25], [/^(cm1)/, 24], [/^(ce2)/, 23], [/^(ce1)/, 22], [/^(cp)/, 21],
+  [/^(tps)/, 10], [/^(gs)/, 13], [/^(ms)/, 12], [/^(ps)/, 11],
+  [/^(troisieme|3)/, 60], [/^(quatrieme|4)/, 50], [/^(cinquieme|5)/, 40], [/^(sixieme|6)/, 30],
+  [/^(seconde|2)/, 70], [/^(premiere|1)/, 80],
+  [/^t/, 90], // Terminale, Tle, Term, TA, TSTMG…
+];
+export const niveauClasse = (nom) => NIVEAUX.find(([motif]) => motif.test(cleClasse(nom)))?.[1] ?? 0;
+export const trierClasses = (liste) =>
+  liste.sort((a, b) => niveauClasse(b.nom) - niveauClasse(a.nom) || comparerTexte(a.nom, b.nom));
+// « Appris » : déjà révisé, et la dernière réponse était réussie.
+export const estAppris = (e) => e.vu && e.rep > 0;
 
 // « DUPONT-MARTIN Marie Anne » → nom « DUPONT-MARTIN », prénom « Marie Anne ».
 // Les mots tout en majuscules forment le nom de famille.

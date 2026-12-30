@@ -1,5 +1,6 @@
 // Tests de l'algorithme et du déroulement des séances : node tests/sm2.test.mjs
 import { readFileSync } from "node:fs";
+import { trierClasses, estAppris } from "../js/modele.js";
 import { planifier, texteIntervalle } from "../js/sm2.js";
 import { creerSeance, repondre, carteCourante, enRepassage, estFinie, instantane, restaurer } from "../js/seance.js";
 import { nouvelEleve, stats } from "../js/modele.js";
@@ -13,6 +14,11 @@ const lire = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const vApp = lire("js/version.js").match(/VERSION = "([^"]+)"/)[1];
 const vSw = lire("sw.js").match(/const VERSION = "([^"]+)"/)?.[1];
 ok(vApp === vSw, `même numéro dans sw.js et js/version.js → ${vSw} / ${vApp}`);
+
+// --- Ordre des classes : Terminale en haut ---
+const ordre = trierClasses(["6B", "CM2", "1ère A", "Term 2", "3e1", "2nde B", "6A", "TA", "4 C", "5D", "Atelier"].map((nom) => ({ nom }))).map((c) => c.nom);
+ok(ordre.join() === "TA,Term 2,1ère A,2nde B,3e1,4 C,5D,6A,6B,CM2,Atelier", `ordre des classes → ${ordre.join(", ")}`);
+ok(estAppris({ vu: true, rep: 1 }) && !estAppris({ vu: true, rep: 0 }) && !estAppris({ vu: false, rep: 0 }), "élève appris = dernière réponse réussie");
 
 // --- SM-2 ---
 let c = { rep: 0, ef: 2.5, ivl: 0 };

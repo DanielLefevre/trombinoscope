@@ -2,7 +2,7 @@
    et sert de second verrou de confidentialité. */
 // IMPORTANT : ce numéro doit changer à chaque version (le même que dans js/version.js).
 // Safari ne détecte une mise à jour de façon fiable que si ce fichier-ci change.
-const VERSION = "1.5.1";
+const VERSION = "1.6.0";
 const CACHE = "trombino-" + VERSION;
 
 // Fichiers de l'app (le programme seulement : aucune donnée d'élève ici).
