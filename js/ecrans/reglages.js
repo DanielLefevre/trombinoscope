@@ -263,6 +263,7 @@ export async function ecranReglages() {
         h("p", { class: "petit" }, "Remplace toutes les données de l'app par celles d'un fichier de sauvegarde."),
         boutonRestaurer()),
       h("a", { class: "lien-bas", href: "#/confidentialite" }, "🔒 Confidentialité et données"),
+      h("p", { class: "petit centre" }, `Version ${self.VERSION}`),
     ),
     barre: [h("a", { class: "btn principal", href: "#/" }, "‹ Accueil")],
   };

@@ -31,10 +31,12 @@ navigator.storage?.persist?.();
 async function serviceWorker() {
   if (!("serviceWorker" in navigator)) return;
   const bandeau = document.getElementById("maj");
-  const reg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+  const reg = await navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" });
   const signaler = () => { if (reg.waiting && navigator.serviceWorker.controller) bandeau.hidden = false; };
+  const suivre = () => reg.installing?.addEventListener("statechange", signaler);
   signaler();
-  reg.addEventListener("updatefound", () => reg.installing?.addEventListener("statechange", signaler));
+  suivre(); // installation déjà commencée avant notre arrivée
+  reg.addEventListener("updatefound", suivre);
   document.getElementById("maj-btn").addEventListener("click", () => reg.waiting?.postMessage("activer"));
   let recharge = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {

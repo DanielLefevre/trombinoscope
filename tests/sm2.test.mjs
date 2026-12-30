@@ -1,4 +1,5 @@
 // Tests de l'algorithme et du déroulement des séances : node tests/sm2.test.mjs
+import { readFileSync } from "node:fs";
 import { planifier, texteIntervalle } from "../js/sm2.js";
 import { creerSeance, repondre, carteCourante, enRepassage, estFinie, instantane, restaurer } from "../js/seance.js";
 import { nouvelEleve, stats } from "../js/modele.js";
@@ -6,6 +7,12 @@ import { calculerQuotas, borner } from "../js/reglages.js";
 
 let echecs = 0;
 const ok = (c, m) => { if (!c) echecs++; console.log((c ? "✅ " : "❌ ") + m); };
+
+// --- Mise à jour : sans changement de sw.js, l'iPhone ne voit pas la nouvelle version ---
+const lire = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const vApp = lire("js/version.js").match(/VERSION = "([^"]+)"/)[1];
+const vSw = lire("sw.js").match(/const VERSION = "([^"]+)"/)?.[1];
+ok(vApp === vSw, `même numéro dans sw.js et js/version.js → ${vSw} / ${vApp}`);
 
 // --- SM-2 ---
 let c = { rep: 0, ef: 2.5, ivl: 0 };
